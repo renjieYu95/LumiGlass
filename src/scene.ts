@@ -1,3 +1,4 @@
+import { draw } from "./software";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -5,7 +6,11 @@ import * as shaders from "./shaders";
 import type { Dot } from "./patterns";
 
 export function setup(canvas: HTMLCanvasElement) {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const renderer = canvas.getContext("webgl2", { antialias: true })
+    ? new T.WebGLRenderer({ canvas, antialias: true })
+    : null;
+  if (!renderer) document.querySelector("footer")!.append(" · 兼容模式");
+  let points: Dot[] = [];
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(32, 1, 0.1, 100);
   const controls = new OrbitControls(camera, canvas);
@@ -83,10 +88,14 @@ export function setup(canvas: HTMLCanvasElement) {
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
-    renderer.setPixelRatio(
+    renderer?.setPixelRatio(
       Math.min(devicePixelRatio, 1.75, Math.sqrt(2400000 / (w * h))),
     );
-    renderer.setSize(w, h, false);
+    if (renderer) renderer.setSize(w, h, false);
+    else {
+      canvas.width = w;
+      canvas.height = h;
+    }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     distance = Math.max(9.05, 10.45 / camera.aspect);
@@ -98,7 +107,8 @@ export function setup(canvas: HTMLCanvasElement) {
   new ResizeObserver(resize).observe(canvas);
   controls.addEventListener("change", () => (dirty = true));
   const axis = document.querySelectorAll<HTMLElement>("#axis i");
-  renderer.setAnimationLoop((time) => {
+  requestAnimationFrame(function frame(time) {
+    requestAnimationFrame(frame);
     controls.update();
     const dt = Math.min(0.1, (time - last) / 1000);
     last = time;
@@ -109,7 +119,7 @@ export function setup(canvas: HTMLCanvasElement) {
     }
     if (!dirty) return;
     dirty = false;
-    u.scale.value = renderer.domElement.height * 0.031;
+    u.scale.value = canvas.height * 0.031;
     axis.forEach((el, i) => {
       const v = new T.Vector3()
         .setComponent(i, 1)
@@ -121,11 +131,13 @@ export function setup(canvas: HTMLCanvasElement) {
         "transform:rotate(" + Math.atan2(v.y, v.x) + "rad)",
       );
     });
-    renderer.render(scene, camera);
+    if (renderer) renderer.render(scene, camera);
+    else draw(canvas, camera, points, u, rays.visible);
   });
   return {
     reset,
     pattern(dots: Dot[]) {
+      points = dots;
       cloud.geometry.dispose();
       const g = (cloud.geometry = new T.BufferGeometry());
       g.setAttribute(

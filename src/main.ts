@@ -43,10 +43,6 @@ $("help").onclick = () => dialog.showModal();
 $("close").onclick = () => dialog.close();
 $("expand").onclick = () => document.body.classList.toggle("wide");
 const canvas = $("view") as HTMLCanvasElement;
-if (!canvas.getContext("webgl2", { antialias: true })) {
-  $("note").textContent = "需要 WebGL 2，请启用硬件加速或更换浏览器";
-  throw Error("WebGL 2 unavailable");
-}
 const scene = setup(canvas);
 $("home").onclick = scene.reset;
 const count = innerWidth < 700 ? 26000 : 46000;
