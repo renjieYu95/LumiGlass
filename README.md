@@ -1,5 +1,7 @@
 # LumiGlass · 光显玻璃 V1.1
 
+[在线打开光显玻璃实验台](https://renjieyu95.github.io/LumiGlass/) · [查看自动部署状态](https://github.com/renjieYu95/LumiGlass/actions/workflows/pages.yml)
+
 未来技术工坊的第一个互动原型。把图画编码为玻璃体积中的微点，尝试用特定方向、波长和强度的光让它显现。项目构想与研究路线见[原始项目记忆](docs/project-memory.md)。
 
 ![光蝶激活时的实验台实测画面](docs/preview.jpg)
