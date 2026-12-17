@@ -68,12 +68,32 @@ let animalDots: ReturnType<typeof animal3D> | undefined;
 let spatialDots: ReturnType<typeof volume> | undefined;
 const pose = $("pose") as HTMLSelectElement;
 poses.forEach((name) => pose.add(new Option(name)));
+let monochrome = false;
+function finish(mono: boolean) {
+  monochrome = mono;
+  for (const [id, on] of [
+    ["painted", !mono],
+    ["mono", mono],
+  ] as const) {
+    $(id).classList.toggle("selected", on);
+    $(id).setAttribute("aria-pressed", String(on));
+  }
+  $("restore").hidden = mono;
+}
+$("painted").onclick = () => {
+  finish(false);
+  frog();
+};
+$("mono").onclick = () => {
+  finish(true);
+  frog();
+};
 function frog() {
   selectedAnimal = -1;
   animalDots = undefined;
   if (current === 3) current = 0;
   modelIndex = -1;
-  spatialDots = naiwa(pose.selectedIndex, count);
+  spatialDots = naiwa(pose.selectedIndex, count, monochrome);
   mode(true);
 }
 $("naiwa").onclick = frog;
@@ -158,7 +178,11 @@ function display() {
       : spatial
         ? (spatialDots ??= volume(modelIndex, count))
         : patterns[current];
-  scene.pattern(dots, shape.selectedIndex);
+  scene.pattern(
+    dots,
+    shape.selectedIndex,
+    spatial && selectedAnimal < 0 && modelIndex === -1 ? 0.86 : 1,
+  );
   update();
 }
 shape.onchange = display;
@@ -308,6 +332,7 @@ $("reset").onclick = () => {
   shape.selectedIndex = 0;
   items.forEach((b) => b.classList.remove("selected"));
   $("categories").querySelector("button")!.click();
+  finish(false);
   pose.selectedIndex = 0;
   modelIndex = 0;
   spatialDots = undefined;
@@ -319,5 +344,6 @@ $("reset").onclick = () => {
 
 if (new URLSearchParams(location.search).get("model") === "naiwa") {
   shape.selectedIndex = labels.indexOf("球体");
+  finish(new URLSearchParams(location.search).get("style") === "mono");
   frog();
 } else mode(false);

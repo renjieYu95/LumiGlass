@@ -91,13 +91,14 @@ export function solid(index: number) {
     }
     return r;
   }
-  function fit(points: Dot[]) {
+  function fit(points: Dot[], inset = 1) {
     const cy = index === 2 ? -0.49 : 0;
     let scale = index === 0 ? 1 : 1.13;
     for (const [x, y, z] of points) {
       const bound = sphere ? 1.76 / Math.hypot(x, y, z) : radius(x, y, z, cy);
       scale = Math.min(scale, bound * 0.925);
     }
+    scale *= inset;
     return points.map(([x, y, z, w, n, pigment]): Dot => [
       x * scale,
       y * scale + cy,

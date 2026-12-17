@@ -8,7 +8,7 @@ const gold = 0xffc21a,
 const { sin, cos, PI, sqrt } = Math;
 // Profile in local coordinates, +Z toward the face. Each patch receives a
 // regular staggered sampling grid so even small features survive rotation.
-export function naiwa(pose: number, count: number) {
+export function naiwa(pose: number, count: number, monochrome = false) {
   const dots: Dot[] = [];
   const density = sqrt(count / 46000);
   const kung = pose === 0,
@@ -222,11 +222,27 @@ export function naiwa(pose: number, count: number) {
   }
   if (laugh || shock) {
     const z = laugh ? 0.25 : 0.36;
-    oval(
-      [0, 0.87, z],
-      [laugh ? 0.159 : 0.096, laugh ? 0.113 : 0.088, 0.047],
-      0x341419,
-    );
+    // Trace the mouth for additive rendering so the two open-mouth poses
+    // remain readable without pigment.
+    if (monochrome) {
+      for (let i = 0; i < 240; i++) {
+        const a = (2 * PI * i) / 240;
+        point(
+          new V(
+            (laugh ? 0.159 : 0.096) * cos(a),
+            0.87 + (laugh ? 0.113 : 0.088) * sin(a),
+            z + 0.03,
+          ),
+          new V(0, 0, 1),
+          0x5a3517,
+        );
+      }
+    } else
+      oval(
+        [0, 0.87, z],
+        [laugh ? 0.159 : 0.096, laugh ? 0.113 : 0.088, 0.047],
+        0x341419,
+      );
     oval([0, 0.811, z + 0.04], [laugh ? 0.094 : 0.052, 0.027, 0.012], 0xdb6060);
   } else
     limb(
@@ -238,5 +254,20 @@ export function naiwa(pose: number, count: number) {
       [0.004, 0.005, 0.004],
       0x5a3517,
     );
-  return dots;
+  if (!monochrome) return dots;
+  // Use the same additive
+  // point renderer as the animal collection for the unpainted version.
+  let seed = 871;
+  const random = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const result: Dot[] = [];
+  for (const d of dots) {
+    const feature = d[5] === 0x062318 || d[5] === 0x5a3517;
+    if (!feature && random() > 0.52) continue;
+    d[3] =
+      (feature ? 0.57 : d[5] === ivory ? 0.55 : 0.43) * (0.45 + random() ** 2);
+    d.length = 5;
+    result.push(d);
+  }
+  return result;
 }

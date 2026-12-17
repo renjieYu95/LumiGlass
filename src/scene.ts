@@ -20,7 +20,14 @@ export function setup(canvas: HTMLCanvasElement) {
   controls.dampingFactor = 0.14;
   let model = solid(0),
     shapeIndex = 0;
+  const interior = new T.Scene();
+  const layer = new T.WebGLRenderTarget(1, 1, {
+    depthTexture: new T.DepthTexture(1, 1),
+  });
   const u = {
+    innerImage: { value: layer.texture },
+    innerDepth: { value: layer.depthTexture },
+    viewport: { value: new T.Vector2(1, 1) },
     planes: {
       value: Array.from(
         { length: 20 },
@@ -85,7 +92,8 @@ export function setup(canvas: HTMLCanvasElement) {
   );
   depthPass.renderOrder = -1;
   depthPass.visible = false;
-  scene.add(sky, block, depthPass, cloud);
+  scene.add(sky, block, cloud);
+  interior.add(depthPass);
   const rays = new T.Group();
   for (let i = -1; i <= 1; i++)
     rays.add(
@@ -159,8 +167,18 @@ export function setup(canvas: HTMLCanvasElement) {
         "transform:rotate(" + Math.atan2(v.y, v.x) + "rad)",
       );
     });
-    if (renderer) renderer.render(scene, camera);
-    else draw(canvas, camera, points, u, rays.visible, model);
+    if (renderer) {
+      if (u.colored.value) {
+        layer.setSize(canvas.width, canvas.height);
+        u.viewport.value.set(canvas.width, canvas.height);
+        renderer.setRenderTarget(layer);
+        renderer.setClearColor(0, 0);
+        renderer.render(interior, camera);
+        renderer.setRenderTarget(null);
+        renderer.setClearColor(0, 1);
+      }
+      renderer.render(scene, camera);
+    } else draw(canvas, camera, points, u, rays.visible, model);
   });
   return {
     reset,
@@ -168,7 +186,7 @@ export function setup(canvas: HTMLCanvasElement) {
       controls.autoRotate = enabled;
       controls.autoRotateSpeed = 1.35;
     },
-    pattern(source: Dot[], index = 0) {
+    pattern(source: Dot[], index = 0, inset = 1) {
       if (shapeIndex !== index) {
         camera.position.multiplyScalar(framing[index] / framing[shapeIndex]);
         shapeIndex = index;
@@ -184,9 +202,9 @@ export function setup(canvas: HTMLCanvasElement) {
         const spread = [1.95, 1.45, 1.02, 0.28, 0.82, 0.7, 1.38, 0.46][index];
         u.footprint.value.set(spread, index ? spread : 0.55);
       }
-      const dots = (points = model.fit(source));
+      const dots = (points = model.fit(source, inset));
       const colored = (u.colored.value = dots[0]?.[5] !== undefined);
-      block.material.depthWrite = !colored;
+      (colored ? interior : scene).add(cloud);
       depthPass.visible = colored;
       cloud.material.depthTest = colored;
       cloud.material.depthFunc = colored ? T.EqualDepth : T.LessEqualDepth;

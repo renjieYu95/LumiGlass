@@ -47,6 +47,33 @@ try {
     });
     assert(golden(shot) > 4000, "missing gold on pose " + i);
   }
+  for (let i = 0; i < 4; i++) {
+    await p.selectOption("#pose", { index: i });
+    if (i === 0) await p.click("#mono");
+    await p.waitForTimeout(350);
+    const shot = await p.screenshot({
+      path:
+        "test-results/" +
+        (process.env.SOFTWARE ? "soft-" : "") +
+        "mono" +
+        i +
+        ".png",
+    });
+    assert(golden(shot) < 50);
+    const { data, width } = PNG.sync.read(shot);
+    let lit = 0;
+    for (let y = 280; y < 610; y++)
+      for (let x = 360; x < 620; x++) {
+        const k = (y * width + x) * 4;
+        if (data[k + 1] > 155 && data[k + 2] > 195) lit++;
+      }
+    assert(lit > 100, "missing microdots on pose " + i);
+  }
+  await p.selectOption("#shape", "1");
+  await p.click("#painted");
+  assert.equal(await p.inputValue("#shape"), "1");
+  assert.equal(await p.inputValue("#pose"), "抱头惊讶");
+  await p.selectOption("#shape", "7");
   await p.click("#light");
   await p.waitForTimeout(1300);
   assert(golden(await p.screenshot()) < 50, "gold visible when off");

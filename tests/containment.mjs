@@ -21,7 +21,7 @@ try {
     });
     let cases = 0;
     for (const animal of [
-      ...poses.map((id) => ({ id })),
+      ...poses.flatMap((id) => [{ id }, { id, mono: true }]),
       ...animals,
       ...animals.map((a) => ({ ...a, paired: true })),
       { id: "butterfly" },
@@ -30,7 +30,7 @@ try {
     ]) {
       const i = spatial.indexOf(animal.id);
       const points = poses.includes(animal.id)
-        ? naiwa(poses.indexOf(animal.id), 46000)
+        ? naiwa(poses.indexOf(animal.id), 46000, animal.mono)
         : animal.paired
           ? animal3D(animal, 6000)
           : i >= 0
@@ -49,7 +49,10 @@ try {
         }
       }
       for (const model of models) {
-        for (const [x, y, z, w] of model.fit(points)) {
+        for (const [x, y, z, w] of model.fit(
+          points,
+          poses.includes(animal.id) ? 0.86 : 1,
+        )) {
           if (
             !Number.isFinite(x + y + z + w) ||
             w <= 0 ||
@@ -64,7 +67,7 @@ try {
     }
     return cases;
   });
-  assert.equal(result, 992);
+  assert.equal(result, 1024);
   console.log(result, "combinations passed");
 } finally {
   await browser.close();

@@ -594,3 +594,16 @@ article:first-child > .row:first-child {
   font-size: 13px;
   margin: 7px auto;
 }
+#finish {
+  grid-template-columns: 1fr 1fr;
+  margin-top: 10px;
+  gap: 6px;
+}
+#finish button {
+  font-size: 13px;
+  padding: 7px;
+  border: 1px solid #364555;
+}
+#restore[hidden] {
+  display: none;
+}

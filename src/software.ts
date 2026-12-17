@@ -154,7 +154,54 @@ export function draw(
     layer.width = W;
     layer.height = H;
     layer.getContext("2d")!.putImageData(frame, 0, 0);
+    ctx.globalAlpha = u.inspect.value ? 1 : 0.84;
     ctx.drawImage(layer, 0, 0);
+    ctx.globalAlpha = 1;
+    if (u.inspect.value) return;
+    // Restore only the faces between the viewer and the interior.
+    if (model.sphere) {
+      const r =
+        (H * 0.88) /
+        Math.tan((camera.fov * Math.PI) / 360) /
+        Math.sqrt(camera.position.lengthSq() - 1.76 ** 2);
+      ctx.beginPath();
+      ctx.ellipse(
+        W * 0.5,
+        H * 0.5 - r * 0.48,
+        r * 0.67,
+        r * 0.33,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      const shine = ctx.createLinearGradient(
+        0,
+        H * 0.5 - 0.81 * r,
+        0,
+        H * 0.5 - 0.15 * r,
+      );
+      shine.addColorStop(0, "#bcefff07");
+      shine.addColorStop(1, "#bcefff36");
+      ctx.fillStyle = shine;
+      ctx.fill();
+    } else {
+      model.faces.forEach((face, i) => {
+        const { x, y, z, w } = model.planes[i];
+        const eye = camera.position;
+        if (x * eye.x + y * eye.y + z * eye.z <= w) return;
+        ctx.beginPath();
+        for (const vertex of face)
+          ctx.lineTo(...project(vertex.x, vertex.y, vertex.z));
+        ctx.closePath();
+        ctx.fillStyle = glass;
+        ctx.globalAlpha = 0.48;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = "#c8f4ffba";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+    }
     return;
   }
   const sight = new Vector3();

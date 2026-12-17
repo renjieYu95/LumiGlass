@@ -1,4 +1,4 @@
-# LumiGlass · 光显玻璃 V1.4
+# LumiGlass · 光显玻璃 V1.5
 
 [在线打开光显玻璃实验台](https://renjieyu95.github.io/LumiGlass/) · [查看自动部署状态](https://github.com/renjieYu95/LumiGlass/actions/workflows/pages.yml)
 
@@ -6,7 +6,13 @@
 
 ![光蝶激活时的实验台实测画面](docs/preview.jpg)
 
-## 奶蛙 · 彩色三维
+## 奶蛙 · 彩色与单色微点
+
+[直接打开单色微点版](https://renjieyu95.github.io/LumiGlass/?model=naiwa&style=mono)。在「三维」→「奶蛙」中随时切换「彩色」与「单色微点」，保留动作、视角、玻璃形状和照明。单色版与动物图鉴共用微点渲染，发光颜色跟随光源波长。
+
+![玻璃内的彩色与单色奶蛙](docs/naiwa-pair.jpg)
+
+两种模式在玻璃内部多留出 14% 的缩放余量。彩色模式在 WebGL 中先把奶蛙的颜色和深度写入纹理，再按视线穿过前表面到模型的距离估算衰减，最后叠加前表面高光和棱线。Canvas 兼容模式用可见面的描边和高光近似。模型轮廓没有模拟透镜折射产生的形变。
 
 [直接打开球形玻璃里的奶蛙](https://renjieyu95.github.io/LumiGlass/?model=naiwa) 或从「三维」选择「奶蛙」。用「动作」切换功夫亮掌、双手摸肚、捧腹大笑、抱头惊讶。四种姿势可分别旋转观察，开启自动旋转会环绕当前姿势。选择「还原配色」会打开光源、退出结构检查并将光源设为 80%、30°、490 nm，保留动作和玻璃形状。
 
@@ -38,7 +44,7 @@ src/volume.ts 用参数曲面、空间曲线和三叶结网格采样生成三维
 
 - src/animals.json 保存经 Iconify 分发的 Game Icons 轮廓。作者与来源见 THIRD_PARTY.txt，动物图形沿用 CC BY 3.0 署名。src/animals.ts 对轮廓做距离变换和可复现的随机采样，为躯干和边缘赋予不同厚度。二维模式下的动物是三维微点浮雕，侧面较薄，未建模完整解剖结构。
 - src/solids.ts 从三角网格提取凸多面体的支撑面，按每个采样点到各面的约束求统一缩放。球体使用半径约束。正四面体内的图案向较宽的底部偏移。GLSL 根据面方程或球面求出射点，接触阴影仍为近似。
-- tests/containment.mjs 覆盖 8 种玻璃的 992 组边界采样测试，包含 58 个二维图案、6 个三维预设、4 个奶蛙姿势与 56 个三维动物入口。tests/naiwa.mjs 检查四种姿势的金色像素、关灯、波长与配色复位。tests/paired.mjs 在 WebGL 和 Canvas 模式下检查动物双向切换、波长和玻璃形状保留、窄屏布局与复位。tests/volume.mjs 验证三维模型切换、模式记忆、自动旋转、关灯和窄屏复位。tests/gallery.mjs 在 WebGL 和 Canvas 模式检查图鉴、切换形状、窄屏操作与复位。
+- tests/containment.mjs 覆盖 8 种玻璃的 1024 组边界采样测试，包含 58 个二维图案、6 个三维预设、两种模式各 4 个奶蛙姿势与 56 个三维动物入口。tests/naiwa.mjs 检查四种姿势的金色像素、单色微点、关灯、波长与配色复位。tests/paired.mjs 在 WebGL 和 Canvas 模式下检查动物双向切换、波长和玻璃形状保留、窄屏布局与复位。tests/volume.mjs 验证三维模型切换、模式记忆、自动旋转、关灯和窄屏复位。tests/gallery.mjs 在 WebGL 和 Canvas 模式检查图鉴、切换形状、窄屏操作与复位。
 
 ## 开始实验
 

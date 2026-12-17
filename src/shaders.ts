@@ -42,6 +42,9 @@ export const glass =
   environment +
   `
 uniform float inspect;
+uniform bool colored;
+uniform sampler2D innerImage,innerDepth;
+uniform vec2 viewport;
 uniform vec4 planes[20];
 uniform int planeCount;
 // Second-smallest face distance approximates bevel width.
@@ -83,6 +86,22 @@ void main(){
  if(planeCount==0)e=pow(abs(dot(d,N)),2.);
  vec3 col=bg*exp(-len*vec3(.26,.12,.08))+vec3(.008,.032,.045)*len;
  col=mix(col,vec3(.035,.105,.14)+reflectors(reflect(t,normal))*.32,.67*side);
+ // Composite behind the entry face, in front of the rear reflection.
+ // Depth is perspective depth from the same camera (near .1, far 100).
+ if(colored){
+  vec2 uv=gl_FragCoord.xy/viewport;
+  vec4 sampleColor=texture2D(innerImage,uv);
+  float z=texture2D(innerDepth,uv).r;
+  float travel=(10./(100.-99.9*z))/max(.01,-(mat3(viewMatrix)*d).z)-distance(cameraPosition,p);
+  float coverage=step(0.,travel)*(1.-inspect);
+  float pass=coverage*(1.-f)*smoothstep(.0,.045,e);
+  vec3 absorption=exp(-max(0.,travel)*vec3(.125,.078,.038));
+  // Normal blending on a transparent target stores premultiplied RGB.
+  col=col*(1.-pass*sampleColor.a)+sampleColor.rgb*absorption*pass;
+  float band=rd.x+.36*rd.y;
+  float sheen=.092*exp(-16.*abs(band+.42))+.052*exp(-8.*abs(band-.49));
+  col+=vec3(.67,.87,1.)*sheen*(1.-inspect);
+ }
  col+=reflectors(rd)*(f+.065)+vec3(.012,.024,.045);
  vec3 rim=vec3(.62,.88,1.)*(planeCount>=12?.68:1.);
  col+=rim*(.74*exp(-145.*b)+.21*exp(-25.*b)+.28*exp(-220.*abs(b-.035)));
@@ -90,7 +109,12 @@ void main(){
  col+=reflectors(rd)*(1.-smoothstep(.0,.022,e))*.82;
  col+=rim*(.18+.68*pow(abs(sin(p.x*2.+p.y*1.8)),12.))*exp(-220.*abs(e-.018));
  col+=power*tint*.075*exp(-.55*dot(p.xy,p.xy));
- gl_FragColor=vec4(mix(col,studio(p,d)+rim*.23*exp(-150.*e),inspect*.78),1.);
+ col=mix(col,studio(p,d)+rim*.23*exp(-150.*e),inspect*.78);
+ if(colored&&inspect>.5){
+  vec4 structure=texture2D(innerImage,gl_FragCoord.xy/viewport);
+  col=col*(1.-structure.a)+structure.rgb;
+ }
+ gl_FragColor=vec4(col,1.);
 }`;
 export const pointVertex = `
 attribute float weight;
