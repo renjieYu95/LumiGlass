@@ -1,5 +1,5 @@
 import { SplineCurve, Vector2 } from "three";
-export type Dot = [number, number, number, number];
+export type Dot = [number, number, number, number, import("three").Vector3?];
 export function generate(kind: string, count: number) {
   let seed = 34;
   const rand = () =>

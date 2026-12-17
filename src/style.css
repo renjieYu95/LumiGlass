@@ -527,3 +527,42 @@ article {
     height: 36px;
   }
 }
+#dimension {
+  display: flex;
+  margin-left: auto;
+  gap: 3px;
+  padding: 3px;
+  background: #090f18;
+  border-radius: 9px;
+}
+#dimension button {
+  font-size: 13px;
+  padding: 5px 13px;
+  border-radius: 6px;
+}
+#dimension button:not(.selected) {
+  color: #aab7c8;
+}
+article:first-child > .row:first-child {
+  margin-top: 0;
+}
+#models {
+  gap: 7px;
+  margin-top: 12px;
+}
+#models button {
+  padding: 3px 0 7px;
+  min-width: 0;
+}
+#volume label {
+  margin-top: 15px;
+}
+#round {
+  color: var(--a);
+  font-size: 13px;
+  padding: 4px 0;
+  margin: 6px auto 0;
+}
+#round[hidden] {
+  display: none;
+}

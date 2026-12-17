@@ -94,6 +94,8 @@ void main(){
 }`;
 export const pointVertex = `
 attribute float weight;
+attribute vec3 surface;
+uniform vec3 lamp;
 uniform float power,angle,wave,scale,inspect;
 uniform vec3 tint;
 varying vec3 colorOut;
@@ -104,6 +106,12 @@ void main(){
  float w=wave-position.y*.26;
  float response=exp(-a*a*1.9-w*w*.55);
  float intensity=mix(.001+power*response,.76,inspect);
+ // Surface facing and directional shading help distinguish overlapping layers.
+ if(dot(surface,surface)>.5){
+  float facing=dot(surface,normalize(cameraPosition-position));
+  float light=.72+.55*max(dot(surface,lamp),0.);
+  intensity*=mix((.15+.85*smoothstep(-.18,.2,facing))*light,1.,inspect);
+ }
  colorOut=mix(tint,vec3(.76,.91,1.),inspect)*intensity*weight;
  gl_Position=projectionMatrix*v;
  gl_PointSize=clamp(scale*(.74+weight*.68)/(-v.z),1.,14.);

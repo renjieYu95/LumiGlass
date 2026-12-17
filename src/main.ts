@@ -1,3 +1,4 @@
+import { models, volume } from "./volume";
 import animals from "./animals.json";
 import { labels } from "./solids";
 import { relief } from "./animals";
@@ -50,14 +51,71 @@ const scene = setup(canvas);
 $("home").onclick = scene.reset;
 const count = innerWidth < 700 ? 26000 : 46000;
 const patterns = [generate("butterfly", count), generate("galaxy", count)];
-const tiles = document.querySelectorAll<HTMLButtonElement>(".tiles button");
+const tiles = document.querySelectorAll<HTMLButtonElement>(
+  "#classic .tiles button",
+);
 let inspect = false,
   token = 0;
 const shape = $("shape") as HTMLSelectElement;
 labels.forEach((name, i) => shape.add(new Option(name, String(i))));
-let current = 0;
+let current = 0,
+  spatial = false,
+  modelIndex = 0;
+let spatialDots: ReturnType<typeof volume> | undefined;
+const choices = models.map((name, i) => {
+  const b = document.createElement("button");
+  const c = document.createElement("canvas");
+  c.width = 180;
+  c.height = 132;
+  const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#70e7ff";
+  for (const [x, y, z, w] of volume(i, 6500)) {
+    ctx.globalAlpha = Math.min(1, w * 1.52);
+    ctx.fillRect(
+      90 + (x * 0.93 - z * 0.36) * 42,
+      66 - (y * 0.93 - z * 0.34) * 42,
+      1.45,
+      1.45,
+    );
+  }
+  b.append(c, name);
+  b.onclick = () => {
+    modelIndex = i;
+    spatialDots = undefined;
+    mode(true);
+  };
+  $("models").append(b);
+  return b;
+});
+function mode(use3D: boolean) {
+  spatial = use3D;
+  token++;
+  $("error").textContent = "";
+  $("classic").hidden = spatial;
+  $("volume").hidden = !spatial;
+  function pressed(b: HTMLElement, active: boolean) {
+    b.classList.toggle("selected", active);
+    b.setAttribute("aria-pressed", String(active));
+  }
+  pressed($("flat"), !spatial);
+  pressed($("spatial"), spatial);
+  choices.forEach((b, i) => pressed(b, i === modelIndex));
+  scene.rotate(spatial && input("turn").checked);
+  display();
+}
+$("flat").onclick = () => mode(false);
+$("spatial").onclick = () => mode(true);
+input("turn").onchange = () => scene.rotate(spatial && input("turn").checked);
+$("round").onclick = () => {
+  shape.selectedIndex = labels.indexOf("球体");
+  display();
+};
 function display() {
-  scene.pattern(patterns[current], shape.selectedIndex);
+  $("round").hidden = shape.selectedIndex !== 0;
+  const dots = spatial
+    ? (spatialDots ??= volume(modelIndex, count))
+    : patterns[current];
+  scene.pattern(dots, shape.selectedIndex);
   update();
 }
 shape.onchange = display;
@@ -209,9 +267,12 @@ $("reset").onclick = () => {
   shape.selectedIndex = 0;
   items.forEach((b) => b.classList.remove("selected"));
   $("categories").querySelector("button")!.click();
+  modelIndex = 0;
+  spatialDots = undefined;
+  current = 0;
+  mode(false);
   select(0);
   scene.reset();
   update();
 };
-select(0);
-update();
+mode(false);

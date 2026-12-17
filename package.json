@@ -1,13 +1,13 @@
 {
   "name": "lumiglass",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "",
   "directories": {
     "doc": "docs",
     "test": "tests"
   },
   "scripts": {
-    "test": "node tests/containment.mjs && node tests/browser.mjs && node tests/gallery.mjs && SOFTWARE=1 node tests/gallery.mjs",
+    "test": "node tests/containment.mjs && node tests/browser.mjs && node tests/gallery.mjs && SOFTWARE=1 node tests/gallery.mjs && node tests/volume.mjs && SOFTWARE=1 node tests/volume.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "offline": "npm run build && node offline.mjs"

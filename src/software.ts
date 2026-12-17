@@ -99,14 +99,24 @@ export function draw(
     }
   }
   const size = Math.max(0.85, (H * 0.016) / camera.position.length());
-  for (const [x, y, z, w] of points) {
+  const sight = new Vector3();
+  for (const [x, y, z, w, n] of points) {
     const a = u.angle.value - 0.12 * x - 0.08 * y,
       b = u.wave.value - 0.26 * y;
-    const alpha =
+    let alpha =
       w *
       (u.inspect.value
         ? 0.8
         : u.power.value * Math.exp(-1.9 * a * a - 0.55 * b * b));
+    if (n && !u.inspect.value) {
+      const facing = n.dot(
+        sight.set(-x, -y, -z).add(camera.position).normalize(),
+      );
+      const f = Math.min(1, Math.max(0, (facing + 0.18) / 0.38));
+      alpha *=
+        (0.15 + 0.85 * f * f * (3 - 2 * f)) *
+        (0.72 + 0.55 * Math.max(0, n.dot(u.lamp.value)));
+    }
     if (alpha < 0.005) continue;
     ctx.globalAlpha = Math.min(1, alpha);
     const [px, py] = project(x, y, z);

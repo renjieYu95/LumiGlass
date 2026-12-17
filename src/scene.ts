@@ -121,8 +121,8 @@ export function setup(canvas: HTMLCanvasElement) {
   const axis = document.querySelectorAll<HTMLElement>("#axis i");
   requestAnimationFrame(function frame(time) {
     requestAnimationFrame(frame);
-    controls.update();
     const dt = Math.min(0.1, (time - last) / 1000);
+    controls.update(dt);
     last = time;
     if (target !== u.power.value) {
       u.power.value = T.MathUtils.damp(u.power.value, target, 6, dt);
@@ -148,6 +148,10 @@ export function setup(canvas: HTMLCanvasElement) {
   });
   return {
     reset,
+    rotate(enabled: boolean) {
+      controls.autoRotate = enabled;
+      controls.autoRotateSpeed = 1.35;
+    },
     pattern(source: Dot[], index = 0) {
       if (shapeIndex !== index) {
         camera.position.multiplyScalar(framing[index] / framing[shapeIndex]);
@@ -181,6 +185,9 @@ export function setup(canvas: HTMLCanvasElement) {
           1,
         ),
       );
+      const normals = new Float32Array(dots.length * 3);
+      dots.forEach((d, i) => d[4]?.toArray(normals, i * 3));
+      g.setAttribute("surface", new T.BufferAttribute(normals, 3));
       dirty = true;
     },
     update(

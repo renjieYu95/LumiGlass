@@ -98,11 +98,12 @@ export function solid(index: number) {
       const bound = sphere ? 1.76 / Math.hypot(x, y, z) : radius(x, y, z, cy);
       scale = Math.min(scale, bound * 0.925);
     }
-    return points.map(([x, y, z, w]): Dot => [
+    return points.map(([x, y, z, w, n]): Dot => [
       x * scale,
       y * scale + cy,
       z * scale,
       w * scale,
+      n,
     ]);
   }
   return {

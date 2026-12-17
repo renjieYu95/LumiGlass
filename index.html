@@ -48,24 +48,43 @@
       </section>
       <aside>
         <article>
-          <h2><i data-lucide="layers"></i>内部图案</h2>
-          <div class="tiles">
-            <button data-id="butterfly" class="selected">
-              <canvas></canvas>光蝶</button
-            ><button data-id="galaxy"><canvas></canvas>星系</button
-            ><button data-id="upload">
-              <i data-lucide="image-plus"></i>上传图片
+          <div class="row">
+            <h2><i data-lucide="layers"></i>内部图案</h2>
+            <div id="dimension" role="group" aria-label="图案维度">
+              <button id="flat">二维</button><button id="spatial">三维</button>
+            </div>
+          </div>
+          <div id="classic">
+            <div class="tiles">
+              <button data-id="butterfly" class="selected">
+                <canvas></canvas>光蝶</button
+              ><button data-id="galaxy"><canvas></canvas>星系</button
+              ><button data-id="upload">
+                <i data-lucide="image-plus"></i>上传图片
+              </button>
+            </div>
+            <button id="animals">
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="currentColor"
+              >
+                <circle cx="4" cy="10" r="2.4" />
+                <circle cx="9" cy="5" r="2.4" />
+                <circle cx="15" cy="5" r="2.4" />
+                <circle cx="20" cy="10" r="2.4" />
+                <path d="M6 16 Q12 4 18 16 Q22 23 12 20 Q2 23 6 16" /></svg
+              ><span>动物图鉴</span><small>56 种　›</small>
             </button>
           </div>
-          <button id="animals">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-              <circle cx="4" cy="10" r="2.4" />
-              <circle cx="9" cy="5" r="2.4" />
-              <circle cx="15" cy="5" r="2.4" />
-              <circle cx="20" cy="10" r="2.4" />
-              <path d="M6 16 Q12 4 18 16 Q22 23 12 20 Q2 23 6 16" /></svg
-            ><span>动物图鉴</span><small>56 种　›</small>
-          </button>
+          <div id="volume" hidden>
+            <div id="models" class="tiles"></div>
+            <button id="round">换成球体，放大观察</button
+            ><label class="row"
+              >自动旋转<input id="turn" type="checkbox"
+            /></label>
+          </div>
           <label class="row"
             >玻璃形状<select id="shape" aria-label="玻璃形状"></select
           ></label>
@@ -134,6 +153,9 @@
     <dialog>
       <button id="close" aria-label="关闭"><i data-lucide="x"></i></button>
       <h2>光显玻璃实验说明</h2>
+      <p>
+        「二维」保留原有图案、动物浮雕与图片上传。「三维」提供空间微点模型。试试球体里的水母，再开启自动旋转，从不同角度观察触须与伞盖。较薄的玻璃会等比缩小模型。
+      </p>
       <p>
         打开动物图鉴，可按类别选择 56
         种微点浮雕。更换玻璃形状会自动缩放内部图案。试着把海豚放进球体，或将猫头鹰放进正四面体。

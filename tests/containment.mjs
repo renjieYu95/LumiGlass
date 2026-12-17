@@ -7,6 +7,7 @@ try {
   const page = await browser.newPage();
   await page.goto(process.env.URL || "http://localhost:3000");
   const result = await page.evaluate(async () => {
+    const { volume, models: spatial } = await import("/src/volume.ts");
     const { solid } = await import("/src/solids.ts");
     const { relief } = await import("/src/animals.ts");
     const { default: animals } = await import("/src/animals.json");
@@ -17,10 +18,26 @@ try {
       return model;
     });
     let cases = 0;
-    for (const animal of [...animals, { id: "butterfly" }, { id: "galaxy" }]) {
-      const points = animal.path
-        ? relief(animal.path, 3000)
-        : generate(animal.id, 3000);
+    for (const animal of [
+      ...animals,
+      { id: "butterfly" },
+      { id: "galaxy" },
+      ...spatial.map((id) => ({ id })),
+    ]) {
+      const i = spatial.indexOf(animal.id);
+      const points =
+        i >= 0
+          ? volume(i, 46000)
+          : animal.path
+            ? relief(animal.path, 3000)
+            : generate(animal.id, 3000);
+      if (i >= 0) {
+        for (let dim = 0; dim < 3; dim++) {
+          const values = points.map((p) => p[dim]);
+          if (Math.max(...values) - Math.min(...values) < 0.7)
+            throw Error(animal.id + " lacks depth");
+        }
+      }
       for (const model of models) {
         for (const [x, y, z, w] of model.fit(points)) {
           if (
@@ -37,7 +54,7 @@ try {
     }
     return cases;
   });
-  assert.equal(result, 464);
+  assert.equal(result, 512);
   console.log(result, "combinations passed");
 } finally {
   await browser.close();
