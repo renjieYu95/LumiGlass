@@ -1,3 +1,6 @@
+import animals from "./animals.json";
+import { labels } from "./solids";
+import { relief } from "./animals";
 import "./style.css";
 import {
   createIcons,
@@ -50,14 +53,73 @@ const patterns = [generate("butterfly", count), generate("galaxy", count)];
 const tiles = document.querySelectorAll<HTMLButtonElement>(".tiles button");
 let inspect = false,
   token = 0;
+const shape = $("shape") as HTMLSelectElement;
+labels.forEach((name, i) => shape.add(new Option(name, String(i))));
+let current = 0;
+function display() {
+  scene.pattern(patterns[current], shape.selectedIndex);
+  update();
+}
+shape.onchange = display;
+const library = $("library") as HTMLDialogElement;
+$("animals").onclick = () => library.showModal();
+$("dismiss").onclick = () => library.close();
+const names: Record<string, string> = {
+  lorc: "Lorc",
+  delapouite: "Delapouite",
+  skoll: "Skoll",
+  "caro-asercion": "Caro Asercion",
+  sparker: "Sparker",
+  cathelineau: "Cathelineau",
+  "carl-olsen": "Carl Olsen",
+};
+const items = animals.map((animal, i) => {
+  const b = document.createElement("button");
+  b.title = animal.name + " · " + names[animal.src.split("/")[0]];
+  b.setAttribute("aria-label", animal.name);
+  b.innerHTML =
+    '<svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="' +
+    animal.path +
+    '"/></svg>' +
+    animal.name;
+  b.onclick = () => {
+    patterns[3] = relief(animal.path, count);
+    $("animals").querySelector("span")!.textContent = animal.name;
+    items.forEach((item, j) => item.classList.toggle("selected", i === j));
+    select(3);
+    library.close();
+  };
+  $("species").append(b);
+  return b;
+});
+for (const group of ["全部", ...new Set(animals.map((a) => a.group))]) {
+  const b = document.createElement("button");
+  b.textContent = group;
+  b.onclick = () => {
+    for (const child of $("categories").children)
+      child.classList.toggle("selected", child === b);
+    items.forEach(
+      (item, i) =>
+        (item.hidden = group !== "全部" && animals[i].group !== group),
+    );
+    $("species").scrollTop = 0;
+  };
+  $("categories").append(b);
+  if (group === "全部") b.click();
+}
 function select(index: number) {
+  current = index;
+  $("animals").classList.toggle("selected", index === 3);
+  $("animals").querySelector("small")!.textContent =
+    index === 3 ? "更换动物　›" : "56 种　›";
+  if (index !== 3) $("animals").querySelector("span")!.textContent = "动物图鉴";
   token++;
   tiles.forEach((b, i) => {
     b.classList.toggle("selected", i === index);
     b.setAttribute("aria-pressed", String(i === index));
   });
   $("error").textContent = "";
-  scene.pattern(patterns[index]);
+  display();
 }
 patterns.forEach((dots, i) => {
   const c = tiles[i].querySelector("canvas")!;
@@ -144,6 +206,9 @@ $("reset").onclick = () => {
     el.checked = el.defaultChecked;
   });
   inspect = false;
+  shape.selectedIndex = 0;
+  items.forEach((b) => b.classList.remove("selected"));
+  $("categories").querySelector("button")!.click();
   select(0);
   scene.reset();
   update();

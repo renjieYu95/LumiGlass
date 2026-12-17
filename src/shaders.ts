@@ -10,22 +10,24 @@ export const environment = `
 varying vec3 p;
 varying vec3 n;
 uniform float power;
+uniform float floorY;
+uniform vec2 footprint;
 uniform vec3 tint;
 uniform vec3 lamp;
 vec3 studio(vec3 o,vec3 d){
  vec3 base=vec3(.034,.052,.082)+vec3(.065,.092,.124)*exp(-6.*abs(d.y+.14));
  if(d.y<-.001){
- vec2 q=(o+d*((-1.56-o.y)/d.y)).xz;
+ vec2 q=(o+d*((floorY-o.y)/d.y)).xz;
  float r=length(q);
  vec2 grid=abs(fract(q/.64+.5)-.5);
  vec2 width=max(fwidth(q/.64),vec2(.001));
  float line=1.-smoothstep(.0,1.1,min(grid.x/width.x,grid.y/width.y));
  base+=vec3(.15,.19,.22)*exp(-.088*r*r);
  base+=vec3(.082,.11,.14)*line*exp(-.045*r*r);
- vec2 b=max(abs(q)-vec2(1.95,.55),0.);
+ vec2 b=max(abs(q)-footprint,0.);
  base*=1.-.86*exp(-4.*dot(b,b));
- base+=tint*power*.21*exp(-4.*pow(abs(q.y+.52),2.)-.53*q.x*q.x);
- base+=vec3(.16,.33,.42)*exp(-22.*abs(abs(q.y)-.64)-.25*q.x*q.x);
+ base+=tint*power*.21*exp(-4.*pow(abs(q.y+footprint.y),2.)-.53*q.x*q.x);
+ base+=vec3(.16,.33,.42)*exp(-22.*abs(abs(q.y)-footprint.y-.09)-.25*q.x*q.x);
  }
  return base;
 }
@@ -40,28 +42,49 @@ export const glass =
   environment +
   `
 uniform float inspect;
-const vec3 size=vec3(2.,1.5,.6);
+uniform vec4 planes[20];
+uniform int planeCount;
+// Second-smallest face distance approximates bevel width.
 float edge(vec3 a){
- vec3 v=size-abs(a);
- return max(min(v.x,v.y),min(max(v.x,v.y),v.z));
+ float lo=99.,hi=99.;
+ for(int i=0;i<20;i++){
+  if(i>=planeCount)break;
+  float gap=planes[i].w-dot(planes[i].xyz,a);
+  hi=min(hi,max(lo,gap));lo=min(lo,gap);
+ }
+ return hi;
 }
 void main(){
  vec3 d=normalize(p-cameraPosition),N=normalize(n);
  vec3 rd=reflect(d,N),t=refract(d,N,1./1.5);
- vec3 L=(sign(t)*size-p)/(t+1.e-7);
- float len=min(min(L.x,L.y),L.z);
+ float len=99.;
+ vec3 normal=N;
+ if(planeCount==0){
+  len=-2.*dot(p,t);
+  normal=normalize(p+t*len);
+ }else{
+  for(int i=0;i<20;i++){
+   if(i>=planeCount)break;
+   vec4 plane=planes[i];
+   float rate=dot(plane.xyz,t);
+   if(rate>0.00001){
+    float hit=(plane.w-dot(plane.xyz,p))/rate;
+    if(hit<len){len=hit;normal=plane.xyz;}
+   }
+  }
+ }
  vec3 q=p+t*len;
- vec3 axis=abs(q)/size;
- vec3 normal=sign(q)*step(max(axis.yzx,axis.zxy),axis);
- float side=1.-abs(dot(normal,N));
- vec3 outDir=mix(d,reflect(d,normal),side);
+ float side=1.-smoothstep(.69,.79,dot(normal,t));
+ vec3 outgoing=refract(t,-normal,1.5);
+ vec3 outDir=dot(outgoing,outgoing)<.1?reflect(d,normal):outgoing;
  vec3 bg=studio(q,outDir);
  float f=.048+.84*pow(1.-abs(dot(d,N)),5.);
  float e=max(edge(p),0.),b=max(edge(q),0.);
+ if(planeCount==0)e=pow(abs(dot(d,N)),2.);
  vec3 col=bg*exp(-len*vec3(.26,.12,.08))+vec3(.008,.032,.045)*len;
  col=mix(col,vec3(.035,.105,.14)+reflectors(reflect(t,normal))*.32,.67*side);
  col+=reflectors(rd)*(f+.065)+vec3(.012,.024,.045);
- vec3 rim=vec3(.62,.88,1.);
+ vec3 rim=vec3(.62,.88,1.)*(planeCount>=12?.68:1.);
  col+=rim*(.74*exp(-145.*b)+.21*exp(-25.*b)+.28*exp(-220.*abs(b-.035)));
  col+=rim*(.92*exp(-130.*e)+.16*exp(-17.*e)+.25*exp(-320.*abs(e-.036)));
  col+=reflectors(rd)*(1.-smoothstep(.0,.022,e))*.82;

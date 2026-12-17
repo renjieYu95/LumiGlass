@@ -57,6 +57,18 @@
               <i data-lucide="image-plus"></i>上传图片
             </button>
           </div>
+          <button id="animals">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <circle cx="4" cy="10" r="2.4" />
+              <circle cx="9" cy="5" r="2.4" />
+              <circle cx="15" cy="5" r="2.4" />
+              <circle cx="20" cy="10" r="2.4" />
+              <path d="M6 16 Q12 4 18 16 Q22 23 12 20 Q2 23 6 16" /></svg
+            ><span>动物图鉴</span><small>56 种　›</small>
+          </button>
+          <label class="row"
+            >玻璃形状<select id="shape" aria-label="玻璃形状"></select
+          ></label>
           <input
             hidden
             type="file"
@@ -123,6 +135,10 @@
       <button id="close" aria-label="关闭"><i data-lucide="x"></i></button>
       <h2>光显玻璃实验说明</h2>
       <p>
+        打开动物图鉴，可按类别选择 56
+        种微点浮雕。更换玻璃形状会自动缩放内部图案。试着把海豚放进球体，或将猫头鹰放进正四面体。
+      </p>
+      <p>
         试着关闭激活光源，再重新打开。光蝶由藏在玻璃中的微点组成，转到侧面可以看到双翼的起伏。双指捏合或使用滚轮缩放。
       </p>
       <p>
@@ -138,5 +154,26 @@
       </p>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
+    <dialog id="library" aria-label="动物图鉴">
+      <button id="dismiss" aria-label="关闭图鉴">✕</button>
+      <h2>动物图鉴</h2>
+      <nav id="categories"></nav>
+      <div id="species"></div>
+      <small
+        >轮廓改编自
+        <a href="https://game-icons.net/" target="_blank" rel="noopener"
+          >Game Icons</a
+        >
+        ·
+        <a
+          href="https://creativecommons.org/licenses/by/3.0/"
+          target="_blank"
+          rel="noopener"
+          >CC BY 3.0</a
+        >
+        · Lorc、Delapouite、Skoll、Caro Asercion、Sparker、Cathelineau、Carl
+        Olsen</small
+      >
+    </dialog>
   </body>
 </html>

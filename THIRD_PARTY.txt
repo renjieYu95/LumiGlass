@@ -66,3 +66,65 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+Animal silhouettes adapted as point reliefs and thumbnails from Game Icons
+(https://game-icons.net/), via Iconify @iconify-json/game-icons.
+Licensed under Creative Commons Attribution 3.0
+https://creativecommons.org/licenses/by/3.0/
+Original files: https://github.com/game-icons/icons/tree/master/
+猫 lorc/cat.svg
+狗 delapouite/sitting-dog.svg
+兔子 delapouite/rabbit.svg
+小鼠 lorc/seated-mouse.svg
+马 delapouite/horse-head.svg
+奶牛 delapouite/cow.svg
+绵羊 delapouite/sheep.svg
+山羊 skoll/goat.svg
+猪 skoll/pig.svg
+鸡 delapouite/chicken.svg
+鸭 delapouite/duck.svg
+熊猫 delapouite/panda.svg
+老虎 delapouite/tiger.svg
+狮子 lorc/lion.svg
+大象 delapouite/elephant.svg
+狐狸 caro-asercion/fox.svg
+狼 lorc/wolf-head.svg
+鹿 caro-asercion/deer.svg
+熊 sparker/bear-face.svg
+猴子 lorc/monkey.svg
+松鼠 delapouite/squirrel.svg
+刺猬 caro-asercion/hedgehog.svg
+浣熊 delapouite/raccoon-head.svg
+考拉 delapouite/koala.svg
+袋鼠 delapouite/kangaroo.svg
+骆驼 delapouite/camel.svg
+北极熊 cathelineau/polar-bear.svg
+蝙蝠 delapouite/bat.svg
+猫头鹰 caro-asercion/barn-owl.svg
+鹦鹉 lorc/parrot-head.svg
+蜂鸟 delapouite/hummingbird.svg
+天鹅 lorc/swan.svg
+鸽子 lorc/dove.svg
+鹰 delapouite/eagle-head.svg
+火烈鸟 delapouite/flamingo.svg
+企鹅 delapouite/penguin.svg
+海豚 delapouite/dolphin.svg
+抹香鲸 delapouite/sperm-whale.svg
+小丑鱼 delapouite/clownfish.svg
+热带鱼 delapouite/tropical-fish.svg
+海龟 delapouite/sea-turtle.svg
+海马 delapouite/seahorse.svg
+章鱼 lorc/octopus.svg
+水母 lorc/jellyfish.svg
+螃蟹 lorc/crab.svg
+河豚 delapouite/porcupinefish.svg
+青蛙 lorc/frog.svg
+蛇 lorc/snake.svg
+蜜蜂 lorc/bee.svg
+蜻蜓 lorc/dragonfly.svg
+瓢虫 delapouite/ladybug.svg
+蚂蚁 delapouite/ant.svg
+蜗牛 lorc/snail.svg
+蜘蛛 carl-olsen/spider-alt.svg
+甲虫 delapouite/flying-beetle.svg
+毛毛虫 delapouite/caterpillar.svg

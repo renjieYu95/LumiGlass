@@ -1,3 +1,4 @@
+import type { Solid } from "./solids";
 import { Vector3, PerspectiveCamera } from "three";
 import type { Dot } from "./patterns";
 type V<T> = { value: T };
@@ -14,6 +15,7 @@ export function draw(
     inspect: V<number>;
   },
   rays: boolean,
+  model: Solid,
 ) {
   const ctx = canvas.getContext("2d")!,
     W = canvas.width,
@@ -36,18 +38,12 @@ export function draw(
   bg.addColorStop(1, "#080d15");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
-  const corners = Array.from({ length: 8 }, (_, i) =>
-    project(i & 1 ? 2 : -2, i & 2 ? 1.5 : -1.5, i & 4 ? 0.6 : -0.6),
-  );
-  function path(indices: number[]) {
-    ctx.beginPath();
-    for (const i of indices) ctx.lineTo(...corners[i]);
-    ctx.closePath();
-  }
-  path([0, 1, 5, 4]);
-  ctx.shadowBlur = 32;
+  const base = project(0, model.bottom, 0);
+  ctx.beginPath();
+  ctx.ellipse(...base, H * 0.22, H * 0.045, 0, 0, Math.PI * 2);
+  ctx.shadowBlur = 30;
   ctx.shadowColor = "#000";
-  ctx.fillStyle = "#030913ab";
+  ctx.fillStyle = "#02081166";
   ctx.fill();
   ctx.shadowBlur = 0;
   const glass = ctx.createLinearGradient(0, 0, W, H);
@@ -55,15 +51,25 @@ export function draw(
   glass.addColorStop(0.45, "#2168a01c");
   glass.addColorStop(0.68, "#a7dffa29");
   glass.addColorStop(1, "#243b5c60");
-  for (const f of [
-    [0, 1, 3, 2],
-    [4, 5, 7, 6],
-    [0, 2, 6, 4],
-    [1, 3, 7, 5],
-    [0, 1, 5, 4],
-    [2, 3, 7, 6],
-  ]) {
-    path(f);
+  if (model.sphere) {
+    const r =
+      ((H / 2 / Math.tan((camera.fov * Math.PI) / 360)) * 1.76) /
+      Math.sqrt(camera.position.lengthSq() - 1.76 ** 2);
+    ctx.beginPath();
+    ctx.arc(W / 2, H / 2, r, 0, Math.PI * 2);
+    const glow = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, r);
+    glow.addColorStop(0, "#23425733");
+    glow.addColorStop(0.91, "#83c6e538");
+    glow.addColorStop(1, "#c1faffbb");
+    ctx.fillStyle = glow;
+    ctx.fill();
+    ctx.strokeStyle = "#e5ffff";
+    ctx.stroke();
+  }
+  for (const f of model.faces) {
+    ctx.beginPath();
+    for (const v of f) ctx.lineTo(...project(v.x, v.y, v.z));
+    ctx.closePath();
     ctx.fillStyle = glass;
     if (!u.inspect.value) ctx.fill();
     ctx.lineWidth = 6;
@@ -83,12 +89,11 @@ export function draw(
         .join(",") +
       ")";
   if (rays) {
-    const d = u.lamp.value,
-      l = Math.min(2 / Math.abs(d.x), 0.6 / d.z);
+    const d = u.lamp.value;
     ctx.strokeStyle = ctx.fillStyle;
     for (const y of [-0.36, 0, 0.36]) {
       ctx.beginPath();
-      for (const k of [3.8, l])
+      for (const k of [3.8, model.radius(d.x, d.y, d.z, y)])
         ctx.lineTo(...project(k * d.x, k * d.y + y, k * d.z));
       ctx.stroke();
     }

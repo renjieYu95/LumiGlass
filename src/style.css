@@ -428,3 +428,102 @@ dialog::backdrop {
     font-size: 10px;
   }
 }
+#animals,
+select {
+  border: 1px solid #334451;
+  background: #101d29;
+  color: #bce8f2;
+  border-radius: 8px;
+  font: inherit;
+}
+#animals {
+  width: 100%;
+  margin-top: 11px;
+  justify-content: flex-start;
+  padding: 10px 12px;
+}
+#animals small,
+select {
+  margin-left: auto;
+}
+#animals:hover,
+#animals.selected,
+#species button:hover {
+  background: #183746;
+  color: var(--a);
+}
+select {
+  padding: 7px 12px;
+  min-width: 54%;
+  cursor: pointer;
+}
+#library {
+  width: 700px;
+  max-width: 94vw;
+  background: #101720;
+  padding: 22px;
+}
+#dismiss {
+  float: right;
+  padding: 4px 9px;
+}
+#categories {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 16px 0;
+  gap: 5px;
+}
+#categories button {
+  padding: 5px 10px;
+}
+#species {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 9px;
+  max-height: 55dvh;
+  overflow: auto;
+  align-content: start;
+  padding: 2px;
+}
+#species button {
+  flex-direction: column;
+  border-color: #2b3847;
+  gap: 5px;
+  padding: 10px 3px;
+  font-size: 13px;
+  background-color: #151f2b;
+}
+#species button[hidden] {
+  display: none;
+}
+#species svg {
+  width: 44px;
+  height: 44px;
+  color: #84dded;
+}
+#library small {
+  display: block;
+  margin-top: 14px;
+  color: #a5b2c3;
+}
+#library a {
+  color: var(--a);
+}
+article {
+  padding: clamp(16px, 2.2vh, 28px) 0;
+}
+@media (max-width: 530px) {
+  #library {
+    padding: 14px;
+  }
+  #categories button {
+    padding: 4px 7px;
+  }
+  #species {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #species svg {
+    width: 36px;
+    height: 36px;
+  }
+}

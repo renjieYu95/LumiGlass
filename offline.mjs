@@ -13,7 +13,5 @@ const html = read("dist/index.html")
     /<link rel="stylesheet" crossorigin href="(.*?)">/,
     (_, href) => "<style>" + read("dist/" + href) + "</style>",
   );
-const licenses = ["three", "lucide"]
-  .map((name) => name + "\n" + read("node_modules/" + name + "/LICENSE"))
-  .join("\n");
+const licenses = read("THIRD_PARTY.txt");
 writeFileSync("dist/LumiGlass.html", html + "\n<!--\n" + licenses + "\n-->");

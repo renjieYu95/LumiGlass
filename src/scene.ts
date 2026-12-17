@@ -1,7 +1,7 @@
 import { draw } from "./software";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { solid } from "./solids";
 import * as shaders from "./shaders";
 import type { Dot } from "./patterns";
 
@@ -18,7 +18,18 @@ export function setup(canvas: HTMLCanvasElement) {
   controls.maxPolarAngle = Math.PI * 0.499;
   controls.enableDamping = true;
   controls.dampingFactor = 0.14;
+  let model = solid(0),
+    shapeIndex = 0;
   const u = {
+    planes: {
+      value: Array.from(
+        { length: 20 },
+        (_, i) => model.planes[i] ?? new T.Vector4(),
+      ),
+    },
+    floorY: { value: -1.56 },
+    footprint: { value: new T.Vector2(1.95, 0.55) },
+    planeCount: { value: model.planes.length },
     power: { value: 1 },
     angle: { value: 0 },
     wave: { value: 0 },
@@ -39,7 +50,7 @@ export function setup(canvas: HTMLCanvasElement) {
     }),
   );
   const block = new T.Mesh(
-    new RoundedBoxGeometry(4, 3, 1.2, 3, 0.025),
+    model.geometry,
     new T.ShaderMaterial({
       uniforms: u,
       vertexShader: shaders.world,
@@ -76,11 +87,12 @@ export function setup(canvas: HTMLCanvasElement) {
     target = 1,
     dirty = true,
     last = 0;
+  const framing = [1, 1.12, 1.055, 1.035, 1, 1, 1.09, 1];
   function reset() {
     controls.enableDamping = false;
     controls.update();
     controls.enableDamping = true;
-    camera.position.set(3.8, 2.55, 8).setLength(distance);
+    camera.position.set(3.8, 2.55, 8).setLength(distance * framing[shapeIndex]);
     controls.target.set(0, 0, 0);
     controls.update();
     dirty = true;
@@ -132,12 +144,27 @@ export function setup(canvas: HTMLCanvasElement) {
       );
     });
     if (renderer) renderer.render(scene, camera);
-    else draw(canvas, camera, points, u, rays.visible);
+    else draw(canvas, camera, points, u, rays.visible, model);
   });
   return {
     reset,
-    pattern(dots: Dot[]) {
-      points = dots;
+    pattern(source: Dot[], index = 0) {
+      if (shapeIndex !== index) {
+        camera.position.multiplyScalar(framing[index] / framing[shapeIndex]);
+        shapeIndex = index;
+        block.geometry.dispose();
+        model = solid(index);
+        block.geometry = model.geometry;
+        u.planes.value = Array.from(
+          { length: 20 },
+          (_, i) => model.planes[i] ?? new T.Vector4(),
+        );
+        u.planeCount.value = model.planes.length;
+        u.floorY.value = model.bottom - 0.06;
+        const spread = [1.95, 1.45, 1.02, 0.28, 0.82, 0.7, 1.38, 0.46][index];
+        u.footprint.value.set(spread, index ? spread : 0.55);
+      }
+      const dots = (points = model.fit(source));
       cloud.geometry.dispose();
       const g = (cloud.geometry = new T.BufferGeometry());
       g.setAttribute(
@@ -182,7 +209,7 @@ export function setup(canvas: HTMLCanvasElement) {
           .add(new T.Vector3(0, (i - 1) * 0.36, 0));
         ray.setDirection(dir.clone().negate());
         ray.setLength(
-          3.8 - Math.min(2 / Math.abs(dir.x), 0.6 / dir.z) - 0.025,
+          3.8 - model.radius(dir.x, dir.y, dir.z, (i - 1) * 0.36) - 0.025,
           0.12,
           0.08,
         );
