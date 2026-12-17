@@ -566,3 +566,31 @@ article:first-child > .row:first-child {
 #round[hidden] {
   display: none;
 }
+#naiwa {
+  width: 100%;
+  gap: 10px;
+  margin-top: 12px;
+  border: 1px solid #69522b;
+  background: #292318;
+  color: #ffdb7f;
+  padding: 10px;
+  font-size: 14px;
+}
+#naiwa i {
+  width: 17px;
+  height: 19px;
+  border-radius: 50% 50% 44% 44% / 68% 68% 32% 32%;
+  background:
+    radial-gradient(circle at 50% 68%, #ffe0b0 26%, transparent 30%),
+    radial-gradient(circle at 32% 27%, #194826 9%, transparent 10%),
+    radial-gradient(circle at 68% 27%, #194826 9%, transparent 10%), #ffc21a;
+}
+#naiwa small {
+  margin-left: auto;
+  color: #e1c795;
+}
+#restore {
+  color: var(--a);
+  font-size: 13px;
+  margin: 7px auto;
+}

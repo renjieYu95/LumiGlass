@@ -8,6 +8,7 @@ try {
   await page.goto(process.env.URL || "http://localhost:3000");
   const result = await page.evaluate(async () => {
     const { volume, models: spatial } = await import("/src/volume.ts");
+    const { naiwa, poses } = await import("/src/naiwa.ts");
     const { animal3D } = await import("/src/fauna.ts");
     const { solid } = await import("/src/solids.ts");
     const { relief } = await import("/src/animals.ts");
@@ -20,6 +21,7 @@ try {
     });
     let cases = 0;
     for (const animal of [
+      ...poses.map((id) => ({ id })),
       ...animals,
       ...animals.map((a) => ({ ...a, paired: true })),
       { id: "butterfly" },
@@ -27,13 +29,15 @@ try {
       ...spatial.map((id) => ({ id })),
     ]) {
       const i = spatial.indexOf(animal.id);
-      const points = animal.paired
-        ? animal3D(animal, 6000)
-        : i >= 0
-          ? volume(i, 46000)
-          : animal.path
-            ? relief(animal.path, 3000)
-            : generate(animal.id, 3000);
+      const points = poses.includes(animal.id)
+        ? naiwa(poses.indexOf(animal.id), 46000)
+        : animal.paired
+          ? animal3D(animal, 6000)
+          : i >= 0
+            ? volume(i, 46000)
+            : animal.path
+              ? relief(animal.path, 3000)
+              : generate(animal.id, 3000);
       if (i >= 0 || animal.paired) {
         for (let dim = 0; dim < 3; dim++) {
           const values = points.map((p) => p[dim]);
@@ -60,7 +64,7 @@ try {
     }
     return cases;
   });
-  assert.equal(result, 960);
+  assert.equal(result, 992);
   console.log(result, "combinations passed");
 } finally {
   await browser.close();

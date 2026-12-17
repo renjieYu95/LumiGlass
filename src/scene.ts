@@ -30,6 +30,7 @@ export function setup(canvas: HTMLCanvasElement) {
     floorY: { value: -1.56 },
     footprint: { value: new T.Vector2(1.95, 0.55) },
     planeCount: { value: model.planes.length },
+    colored: { value: false },
     power: { value: 1 },
     angle: { value: 0 },
     wave: { value: 0 },
@@ -69,7 +70,22 @@ export function setup(canvas: HTMLCanvasElement) {
       blending: T.AdditiveBlending,
     }),
   );
-  scene.add(sky, block, cloud);
+  // Resolve the nearest colored sample first. Otherwise translucent points
+  // accumulate at low power and make the back surface shine through.
+  const depthPass = new T.Points(
+    cloud.geometry,
+    new T.ShaderMaterial({
+      uniforms: u,
+      vertexShader: shaders.pointVertex,
+      fragmentShader: shaders.pointFragment,
+      transparent: true,
+      colorWrite: false,
+      depthWrite: true,
+    }),
+  );
+  depthPass.renderOrder = -1;
+  depthPass.visible = false;
+  scene.add(sky, block, depthPass, cloud);
   const rays = new T.Group();
   for (let i = -1; i <= 1; i++)
     rays.add(
@@ -169,8 +185,15 @@ export function setup(canvas: HTMLCanvasElement) {
         u.footprint.value.set(spread, index ? spread : 0.55);
       }
       const dots = (points = model.fit(source));
+      const colored = (u.colored.value = dots[0]?.[5] !== undefined);
+      block.material.depthWrite = !colored;
+      depthPass.visible = colored;
+      cloud.material.depthTest = colored;
+      cloud.material.depthFunc = colored ? T.EqualDepth : T.LessEqualDepth;
+      cloud.material.blending = colored ? T.NormalBlending : T.AdditiveBlending;
       cloud.geometry.dispose();
       const g = (cloud.geometry = new T.BufferGeometry());
+      depthPass.geometry = g;
       g.setAttribute(
         "position",
         new T.Float32BufferAttribute(
@@ -185,6 +208,15 @@ export function setup(canvas: HTMLCanvasElement) {
           1,
         ),
       );
+      const pigments = new Uint8Array(dots.length * 3);
+      if (colored)
+        dots.forEach((d, i) => {
+          const c = d[5]!;
+          pigments[3 * i] = c >> 16;
+          pigments[3 * i + 1] = c >> 8;
+          pigments[3 * i + 2] = c;
+        });
+      g.setAttribute("pigment", new T.BufferAttribute(pigments, 3, true));
       const normals = new Float32Array(dots.length * 3);
       dots.forEach((d, i) => d[4]?.toArray(normals, i * 3));
       g.setAttribute("surface", new T.BufferAttribute(normals, 3));

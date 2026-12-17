@@ -99,6 +99,64 @@ export function draw(
     }
   }
   const size = Math.max(0.85, (H * 0.016) / camera.position.length());
+  // Keep the closest colored sample per pixel, as in the WebGL depth pass.
+  if (points[0]?.[5] !== undefined) {
+    ctx.globalCompositeOperation = "source-over";
+    if (!u.inspect.value && !u.power.value) return;
+    const frame = ctx.createImageData(W, H);
+    const depth = new Float32Array(W * H).fill(Infinity);
+    const shift = Math.min(1, Math.abs(u.wave.value));
+    const cast = u.tint.value.toArray().map((c) => 1 - 0.75 * shift * (1 - c));
+    for (const [x, y, z, , normal, color] of points) {
+      const [px, py] = project(x, y, z);
+      const distance = v.z;
+      const a = u.angle.value - 0.12 * x - 0.08 * y,
+        b = u.wave.value - 0.26 * y;
+      const opacity = u.inspect.value
+        ? 0.85
+        : Math.min(
+            1,
+            u.power.value * 1.12 * Math.exp(-1.9 * a * a - 0.55 * b * b),
+          );
+      if (opacity < 0.004) continue;
+      const shade =
+        0.66 +
+        0.36 * Math.max(0, normal!.dot(u.lamp.value)) +
+        0.075 * normal!.y;
+      const r = u.inspect.value ? 166 : (color! >> 16) * shade * cast[0],
+        g = u.inspect.value ? 222 : ((color! >> 8) & 255) * shade * cast[1],
+        blue = u.inspect.value ? 255 : (color! & 255) * shade * cast[2];
+      const radius = Math.max(1, Math.ceil(size * 1.45));
+      for (
+        let j = Math.max(0, Math.floor(py) - radius);
+        j <= Math.min(H - 1, Math.floor(py) + radius);
+        j++
+      )
+        for (
+          let i = Math.max(0, Math.floor(px) - radius);
+          i <= Math.min(W - 1, Math.floor(px) + radius);
+          i++
+        ) {
+          const k = j * W + i;
+          if (
+            distance >= depth[k] ||
+            (i - px) ** 2 + (j - py) ** 2 > radius ** 2
+          )
+            continue;
+          depth[k] = distance;
+          frame.data[4 * k] = r;
+          frame.data[4 * k + 1] = g;
+          frame.data[4 * k + 2] = blue;
+          frame.data[4 * k + 3] = 255 * opacity;
+        }
+    }
+    const layer = document.createElement("canvas");
+    layer.width = W;
+    layer.height = H;
+    layer.getContext("2d")!.putImageData(frame, 0, 0);
+    ctx.drawImage(layer, 0, 0);
+    return;
+  }
   const sight = new Vector3();
   for (const [x, y, z, w, n] of points) {
     const a = u.angle.value - 0.12 * x - 0.08 * y,

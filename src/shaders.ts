@@ -94,6 +94,9 @@ void main(){
 }`;
 export const pointVertex = `
 attribute float weight;
+attribute vec3 pigment;
+uniform bool colored;
+varying float opacity;
 attribute vec3 surface;
 uniform vec3 lamp;
 uniform float power,angle,wave,scale,inspect;
@@ -113,13 +116,28 @@ void main(){
   intensity*=mix((.15+.85*smoothstep(-.18,.2,facing))*light,1.,inspect);
  }
  colorOut=mix(tint,vec3(.76,.91,1.),inspect)*intensity*weight;
+ opacity=1.;
+ if(colored){
+  float diffuse=max(dot(surface,lamp),0.);
+  float shade=.69+.37*diffuse+.075*surface.y;
+  vec3 lightTint=mix(vec3(1.),.25+.75*tint,min(1.,abs(wave)));
+  colorOut=mix(pigment*shade*lightTint,vec3(.65,.87,1.),inspect);
+  opacity=mix(clamp(power*response*1.12,0.,1.),.85,inspect);
+ }
  gl_Position=projectionMatrix*v;
- gl_PointSize=clamp(scale*(.74+weight*.68)/(-v.z),1.,14.);
+ gl_PointSize=clamp(scale*(colored?2.05:1.)*(.74+weight*.68)/(-v.z),1.,14.);
 }`;
 export const pointFragment = `
+uniform bool colored;
+varying float opacity;
 varying vec3 colorOut;
 void main(){
  vec2 v=gl_PointCoord-.5;
  float r=dot(v,v);
+ if(colored){
+  if(r>.25||opacity<.004)discard;
+  gl_FragColor=vec4(colorOut*(1.-.32*r),opacity);
+  return;
+ }
  gl_FragColor=vec4(colorOut*(exp(-r*24.)+.085*exp(-r*10.)),1.);
 }`;

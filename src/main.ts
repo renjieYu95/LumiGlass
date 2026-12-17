@@ -1,3 +1,4 @@
+import { naiwa, poses } from "./naiwa";
 import { animal3D } from "./fauna";
 import { models, volume } from "./volume";
 import animals from "./animals.json";
@@ -65,6 +66,26 @@ let current = 0,
 let selectedAnimal = -1;
 let animalDots: ReturnType<typeof animal3D> | undefined;
 let spatialDots: ReturnType<typeof volume> | undefined;
+const pose = $("pose") as HTMLSelectElement;
+poses.forEach((name) => pose.add(new Option(name)));
+function frog() {
+  selectedAnimal = -1;
+  animalDots = undefined;
+  if (current === 3) current = 0;
+  modelIndex = -1;
+  spatialDots = naiwa(pose.selectedIndex, count);
+  mode(true);
+}
+$("naiwa").onclick = frog;
+pose.onchange = frog;
+$("restore").onclick = () => {
+  input("light").checked = true;
+  input("strength").value = "80";
+  input("angle").value = "30";
+  input("wave").value = "490";
+  inspect = false;
+  update();
+};
 const choices = models.map((name, i) => {
   const b = document.createElement("button");
   const c = document.createElement("canvas");
@@ -105,6 +126,9 @@ function mode(use3D: boolean) {
   }
   pressed($("flat"), !spatial);
   pressed($("spatial"), spatial);
+  const isFrog = selectedAnimal < 0 && modelIndex === -1;
+  pressed($("naiwa"), isFrog);
+  $("frogTools").hidden = !isFrog;
   choices.forEach((b, i) => pressed(b, selectedAnimal < 0 && i === modelIndex));
   tiles.forEach((b, i) => pressed(b, i === current));
   items.forEach((b, i) => pressed(b, selectedAnimal === i));
@@ -161,6 +185,10 @@ const items = animals.map((animal, i) => {
     animal.name;
   b.onclick = () => {
     patterns[3] = relief(animal.path, count);
+    if (modelIndex < 0) {
+      modelIndex = 0;
+      spatialDots = undefined;
+    }
     selectedAnimal = i;
     animalDots = undefined;
     select(3);
@@ -280,6 +308,7 @@ $("reset").onclick = () => {
   shape.selectedIndex = 0;
   items.forEach((b) => b.classList.remove("selected"));
   $("categories").querySelector("button")!.click();
+  pose.selectedIndex = 0;
   modelIndex = 0;
   spatialDots = undefined;
   spatial = false;
@@ -287,4 +316,8 @@ $("reset").onclick = () => {
   scene.reset();
   update();
 };
-mode(false);
+
+if (new URLSearchParams(location.search).get("model") === "naiwa") {
+  shape.selectedIndex = labels.indexOf("球体");
+  frog();
+} else mode(false);
