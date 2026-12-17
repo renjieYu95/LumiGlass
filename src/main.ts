@@ -1,3 +1,4 @@
+import { animal3D } from "./fauna";
 import { models, volume } from "./volume";
 import animals from "./animals.json";
 import { labels } from "./solids";
@@ -61,6 +62,8 @@ labels.forEach((name, i) => shape.add(new Option(name, String(i))));
 let current = 0,
   spatial = false,
   modelIndex = 0;
+let selectedAnimal = -1;
+let animalDots: ReturnType<typeof animal3D> | undefined;
 let spatialDots: ReturnType<typeof volume> | undefined;
 const choices = models.map((name, i) => {
   const b = document.createElement("button");
@@ -80,6 +83,9 @@ const choices = models.map((name, i) => {
   }
   b.append(c, name);
   b.onclick = () => {
+    selectedAnimal = -1;
+    animalDots = undefined;
+    if (current === 3) current = 0;
     modelIndex = i;
     spatialDots = undefined;
     mode(true);
@@ -99,7 +105,17 @@ function mode(use3D: boolean) {
   }
   pressed($("flat"), !spatial);
   pressed($("spatial"), spatial);
-  choices.forEach((b, i) => pressed(b, i === modelIndex));
+  choices.forEach((b, i) => pressed(b, selectedAnimal < 0 && i === modelIndex));
+  tiles.forEach((b, i) => pressed(b, i === current));
+  items.forEach((b, i) => pressed(b, selectedAnimal === i));
+  const active = selectedAnimal >= 0;
+  pressed($("animals"), active);
+  $("animals").querySelector("span")!.textContent = active
+    ? animals[selectedAnimal].name
+    : "动物图鉴";
+  $("animals").querySelector("small")!.textContent = active
+    ? "更换动物　›"
+    : "56 种　›";
   scene.rotate(spatial && input("turn").checked);
   display();
 }
@@ -112,9 +128,12 @@ $("round").onclick = () => {
 };
 function display() {
   $("round").hidden = shape.selectedIndex !== 0;
-  const dots = spatial
-    ? (spatialDots ??= volume(modelIndex, count))
-    : patterns[current];
+  const dots =
+    spatial && selectedAnimal >= 0
+      ? (animalDots ??= animal3D(animals[selectedAnimal], count))
+      : spatial
+        ? (spatialDots ??= volume(modelIndex, count))
+        : patterns[current];
   scene.pattern(dots, shape.selectedIndex);
   update();
 }
@@ -142,8 +161,8 @@ const items = animals.map((animal, i) => {
     animal.name;
   b.onclick = () => {
     patterns[3] = relief(animal.path, count);
-    $("animals").querySelector("span")!.textContent = animal.name;
-    items.forEach((item, j) => item.classList.toggle("selected", i === j));
+    selectedAnimal = i;
+    animalDots = undefined;
     select(3);
     library.close();
   };
@@ -167,17 +186,11 @@ for (const group of ["全部", ...new Set(animals.map((a) => a.group))]) {
 }
 function select(index: number) {
   current = index;
-  $("animals").classList.toggle("selected", index === 3);
-  $("animals").querySelector("small")!.textContent =
-    index === 3 ? "更换动物　›" : "56 种　›";
-  if (index !== 3) $("animals").querySelector("span")!.textContent = "动物图鉴";
-  token++;
-  tiles.forEach((b, i) => {
-    b.classList.toggle("selected", i === index);
-    b.setAttribute("aria-pressed", String(i === index));
-  });
-  $("error").textContent = "";
-  display();
+  if (index !== 3) {
+    selectedAnimal = -1;
+    animalDots = undefined;
+  }
+  mode(spatial);
 }
 patterns.forEach((dots, i) => {
   const c = tiles[i].querySelector("canvas")!;
@@ -269,8 +282,7 @@ $("reset").onclick = () => {
   $("categories").querySelector("button")!.click();
   modelIndex = 0;
   spatialDots = undefined;
-  current = 0;
-  mode(false);
+  spatial = false;
   select(0);
   scene.reset();
   update();

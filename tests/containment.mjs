@@ -8,6 +8,7 @@ try {
   await page.goto(process.env.URL || "http://localhost:3000");
   const result = await page.evaluate(async () => {
     const { volume, models: spatial } = await import("/src/volume.ts");
+    const { animal3D } = await import("/src/fauna.ts");
     const { solid } = await import("/src/solids.ts");
     const { relief } = await import("/src/animals.ts");
     const { default: animals } = await import("/src/animals.json");
@@ -20,21 +21,26 @@ try {
     let cases = 0;
     for (const animal of [
       ...animals,
+      ...animals.map((a) => ({ ...a, paired: true })),
       { id: "butterfly" },
       { id: "galaxy" },
       ...spatial.map((id) => ({ id })),
     ]) {
       const i = spatial.indexOf(animal.id);
-      const points =
-        i >= 0
+      const points = animal.paired
+        ? animal3D(animal, 6000)
+        : i >= 0
           ? volume(i, 46000)
           : animal.path
             ? relief(animal.path, 3000)
             : generate(animal.id, 3000);
-      if (i >= 0) {
+      if (i >= 0 || animal.paired) {
         for (let dim = 0; dim < 3; dim++) {
           const values = points.map((p) => p[dim]);
-          if (Math.max(...values) - Math.min(...values) < 0.7)
+          if (
+            Math.max(...values) - Math.min(...values) <
+            (animal.paired ? 0.24 : 0.7)
+          )
             throw Error(animal.id + " lacks depth");
         }
       }
@@ -54,7 +60,7 @@ try {
     }
     return cases;
   });
-  assert.equal(result, 512);
+  assert.equal(result, 960);
   console.log(result, "combinations passed");
 } finally {
   await browser.close();
