@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LumiGlass · 光显玻璃实验台</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <svg
+        width="38"
+        height="38"
+        viewBox="0 0 40 40"
+        fill="none"
+        stroke="#68e7ff"
+        stroke-width="2"
+        stroke-linejoin="round"
+      >
+        <path d="M3 13 20 4 37 13 20 22Z" fill="#64dbff33" />
+        <path d="M3 20 20 29 37 20" />
+        <path d="M3 27 20 36 37 27" opacity=".55" /></svg
+      ><strong>LumiGlass</strong><span>光显玻璃实验台</span
+      ><button id="help"><i data-lucide="circle-help"></i>实验说明</button
+      ><button id="reset"><i data-lucide="rotate-ccw"></i>全部重置</button>
+    </header>
+    <main>
+      <section id="stage">
+        <canvas
+          id="view"
+          aria-label="三维玻璃，拖动旋转，滚轮或双指缩放"
+        ></canvas>
+        <div id="badge"><b></b><span>已激活</span></div>
+        <button id="expand" title="切换大视图" aria-label="切换大视图">
+          <i data-lucide="maximize"></i>
+        </button>
+        <div id="axis">
+          <i><em>X</em></i
+          ><i><em>Y</em></i
+          ><i><em>Z</em></i>
+        </div>
+        <div id="toolbar">
+          <span><i data-lucide="orbit"></i>拖动旋转</span
+          ><span><i data-lucide="mouse"></i>滚轮缩放</span
+          ><button id="home"><i data-lucide="scan"></i>复位视角</button>
+        </div>
+        <small id="note"></small>
+      </section>
+      <aside>
+        <article>
+          <h2><i data-lucide="layers"></i>内部图案</h2>
+          <div class="tiles">
+            <button data-id="butterfly" class="selected">
+              <canvas></canvas>光蝶</button
+            ><button data-id="galaxy"><canvas></canvas>星系</button
+            ><button data-id="upload">
+              <i data-lucide="image-plus"></i>上传图片
+            </button>
+          </div>
+          <input
+            hidden
+            type="file"
+            accept="image/png,image/jpeg"
+            id="file"
+          /><small id="error" role="alert"></small>
+        </article>
+        <article>
+          <h2>
+            <i data-lucide="sun"></i>激活光源<input
+              type="checkbox"
+              id="light"
+              checked
+              aria-label="激活光源"
+            />
+          </h2>
+          <label
+            >光照强度<output></output
+            ><input
+              type="range"
+              id="strength"
+              value="80"
+              data-unit="%"
+              aria-label="光照强度"
+          /></label>
+          <label
+            >入射角度<output></output
+            ><input
+              type="range"
+              id="angle"
+              min="-85"
+              max="85"
+              value="30"
+              data-unit="°"
+              aria-label="入射角度"
+          /></label>
+          <label
+            >光源波长<output></output
+            ><input
+              type="range"
+              id="wave"
+              min="430"
+              max="660"
+              value="490"
+              data-unit=" nm"
+              aria-label="光源波长"
+          /></label>
+        </article>
+        <article>
+          <h2><i data-lucide="box"></i>观察模式</h2>
+          <div class="pair">
+            <button id="normal" class="selected">
+              <i data-lucide="diamond"></i>玻璃视图</button
+            ><button id="inspect">
+              <i data-lucide="scan-line"></i>微点结构
+            </button>
+          </div>
+          <label class="row">光线示意<input type="checkbox" id="rays" /></label>
+        </article>
+        <footer><i data-lucide="info"></i>视觉概念原型 · 非真实物理模拟</footer>
+      </aside>
+    </main>
+    <dialog>
+      <button id="close" aria-label="关闭"><i data-lucide="x"></i></button>
+      <h2>光显玻璃实验说明</h2>
+      <p>
+        试着关闭激活光源，再重新打开。光蝶由藏在玻璃中的微点组成，转到侧面可以看到双翼的起伏。双指捏合或使用滚轮缩放。
+      </p>
+      <p>
+        将角度从 30° 拖向 −60°，观察图案淡出。波长越接近 490
+        nm，整体响应越强。微点结构模式会强制显示内部采样点，方便检查。
+      </p>
+      <p>
+        上传 PNG 或 JPEG（最大 8
+        MB）可生成自己的光显图案。亮部产生更多点，透明区域留空。图片仅在浏览器内处理。
+      </p>
+      <p>
+        这是未来技术工坊的视觉概念原型。方向、波长响应与光线箭头均为示意，未求解真实光路或验证可制造性。
+      </p>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

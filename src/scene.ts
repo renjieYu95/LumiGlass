@@ -1,0 +1,182 @@
+import * as T from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import * as shaders from "./shaders";
+import type { Dot } from "./patterns";
+
+export function setup(canvas: HTMLCanvasElement) {
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true });
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(32, 1, 0.1, 100);
+  const controls = new OrbitControls(camera, canvas);
+  controls.enablePan = false;
+  controls.maxPolarAngle = Math.PI * 0.499;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.14;
+  const u = {
+    power: { value: 1 },
+    angle: { value: 0 },
+    wave: { value: 0 },
+    scale: { value: 30 },
+    inspect: { value: 0 },
+    lamp: { value: new T.Vector3() },
+    tint: { value: new T.Vector3(0.2, 0.84, 1) },
+  };
+  const sky = new T.Mesh(
+    new T.SphereGeometry(55, 48, 32),
+    new T.ShaderMaterial({
+      uniforms: u,
+      vertexShader: shaders.world,
+      side: T.BackSide,
+      fragmentShader:
+        shaders.environment +
+        "void main(){gl_FragColor=vec4(studio(cameraPosition,normalize(p-cameraPosition)),1.);}",
+    }),
+  );
+  const block = new T.Mesh(
+    new RoundedBoxGeometry(4, 3, 1.2, 3, 0.025),
+    new T.ShaderMaterial({
+      uniforms: u,
+      vertexShader: shaders.world,
+      fragmentShader: shaders.glass,
+    }),
+  );
+  const cloud = new T.Points(
+    new T.BufferGeometry(),
+    new T.ShaderMaterial({
+      uniforms: u,
+      vertexShader: shaders.pointVertex,
+      fragmentShader: shaders.pointFragment,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  scene.add(sky, block, cloud);
+  const rays = new T.Group();
+  for (let i = -1; i <= 1; i++)
+    rays.add(
+      new T.ArrowHelper(
+        new T.Vector3(0, 0, -1),
+        new T.Vector3(0, i * 0.36, 0),
+        2,
+        0.0,
+        0.14,
+        0.085,
+      ),
+    );
+  scene.add(rays);
+  let distance = 9,
+    target = 1,
+    dirty = true,
+    last = 0;
+  function reset() {
+    controls.enableDamping = false;
+    controls.update();
+    controls.enableDamping = true;
+    camera.position.set(3.8, 2.55, 8).setLength(distance);
+    controls.target.set(0, 0, 0);
+    controls.update();
+    dirty = true;
+  }
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, 1.75, Math.sqrt(2400000 / (w * h))),
+    );
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    distance = Math.max(9.05, 10.45 / camera.aspect);
+    controls.minDistance = 4.45;
+    controls.maxDistance = distance * 2;
+    reset();
+  }
+  resize();
+  new ResizeObserver(resize).observe(canvas);
+  controls.addEventListener("change", () => (dirty = true));
+  const axis = document.querySelectorAll<HTMLElement>("#axis i");
+  renderer.setAnimationLoop((time) => {
+    controls.update();
+    const dt = Math.min(0.1, (time - last) / 1000);
+    last = time;
+    if (target !== u.power.value) {
+      u.power.value = T.MathUtils.damp(u.power.value, target, 6, dt);
+      if (Math.abs(target - u.power.value) < 0.001) u.power.value = target;
+      dirty = true;
+    }
+    if (!dirty) return;
+    dirty = false;
+    u.scale.value = renderer.domElement.height * 0.031;
+    axis.forEach((el, i) => {
+      const v = new T.Vector3()
+        .setComponent(i, 1)
+        .applyQuaternion(camera.quaternion.clone().invert());
+      el.style.transform = "rotate(" + Math.atan2(-v.y, v.x) + "rad)";
+      el.style.width = 26 * Math.hypot(v.x, v.y) + "px";
+      el.firstElementChild!.setAttribute(
+        "style",
+        "transform:rotate(" + Math.atan2(v.y, v.x) + "rad)",
+      );
+    });
+    renderer.render(scene, camera);
+  });
+  return {
+    reset,
+    pattern(dots: Dot[]) {
+      cloud.geometry.dispose();
+      const g = (cloud.geometry = new T.BufferGeometry());
+      g.setAttribute(
+        "position",
+        new T.Float32BufferAttribute(
+          dots.flatMap(([x, y, z]) => [x, y, z]),
+          3,
+        ),
+      );
+      g.setAttribute(
+        "weight",
+        new T.Float32BufferAttribute(
+          dots.map((d) => d[3]),
+          1,
+        ),
+      );
+      dirty = true;
+    },
+    update(
+      on: boolean,
+      strength: number,
+      degrees: number,
+      nm: number,
+      inspect: boolean,
+      show: boolean,
+    ) {
+      target = on ? strength / 80 : 0;
+      u.inspect.value = +inspect;
+      u.angle.value = ((degrees - 30) * Math.PI) / 180;
+      u.wave.value = (nm - 490) / 93;
+      const hue = T.MathUtils.clamp((650 - nm) * 1.22, 0, 270);
+      const color = new T.Color().setHSL(hue / 360, 0.98, 0.58);
+      u.tint.value.set(color.r ** 0.48, color.g ** 0.48, color.b ** 0.48);
+      const a = (degrees * Math.PI) / 180;
+      const dir = u.lamp.value.set(-Math.sin(a), 0.27, Math.cos(a)).normalize();
+      rays.visible = show && on && strength > 0;
+      rays.children.forEach((obj, i) => {
+        const ray = obj as T.ArrowHelper;
+        ray.position
+          .copy(dir)
+          .multiplyScalar(3.8)
+          .add(new T.Vector3(0, (i - 1) * 0.36, 0));
+        ray.setDirection(dir.clone().negate());
+        ray.setLength(
+          3.8 - Math.min(2 / Math.abs(dir.x), 0.6 / dir.z) - 0.025,
+          0.12,
+          0.08,
+        );
+        ray.setColor(color);
+      });
+      dirty = true;
+    },
+  };
+}
