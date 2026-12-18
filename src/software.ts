@@ -2,6 +2,35 @@ import type { Solid } from "./solids";
 import { Vector3, PerspectiveCamera } from "three";
 import type { Dot } from "./patterns";
 type V<T> = { value: T };
+// Fitted point arrays are immutable. Keep the camera-independent response
+// with each array so switching models releases the previous cache.
+const lighting = new WeakMap<Dot[], {
+  angle: number;
+  wave: number;
+  lamp: Vector3;
+  response: Float64Array;
+  diffuse: Float64Array;
+}>();
+
+function pointLighting(points: Dot[], angle: number, wave: number, lamp: Vector3) {
+  const cached = lighting.get(points);
+  if (cached && cached.angle === angle && cached.wave === wave && cached.lamp.equals(lamp)) {
+    return cached;
+  }
+  const response = cached?.response ?? new Float64Array(points.length);
+  const diffuse = cached?.diffuse ?? new Float64Array(points.length);
+  for (let i = 0; i < points.length; i++) {
+    const [x, y, , , normal] = points[i];
+    const a = angle - 0.12 * x - 0.08 * y;
+    const b = wave - 0.26 * y;
+    response[i] = Math.exp(-1.9 * a * a - 0.55 * b * b);
+    if (normal) diffuse[i] = 0.72 + 0.55 * Math.max(0, normal.dot(lamp));
+  }
+  const result = { angle, wave, lamp: lamp.clone(), response, diffuse };
+  lighting.set(points, result);
+  return result;
+}
+
 export function draw(
   canvas: HTMLCanvasElement,
   camera: PerspectiveCamera,
@@ -205,27 +234,24 @@ export function draw(
     return;
   }
   const sight = new Vector3();
-  for (const [x, y, z, w, n] of points) {
-    const a = u.angle.value - 0.12 * x - 0.08 * y,
-      b = u.wave.value - 0.26 * y;
-    let alpha =
-      w *
-      (u.inspect.value
-        ? 0.8
-        : u.power.value * Math.exp(-1.9 * a * a - 0.55 * b * b));
-    if (n && !u.inspect.value) {
+  const light = u.inspect.value
+    ? null
+    : pointLighting(points, u.angle.value, u.wave.value, u.lamp.value);
+  for (let i = 0; i < points.length; i++) {
+    const point = points[i];
+    const x = point[0], y = point[1], z = point[2], n = point[4];
+    let alpha = point[3] * (light ? u.power.value * light.response[i] : 0.8);
+    if (n && light) {
       const facing = n.dot(
         sight.set(-x, -y, -z).add(camera.position).normalize(),
       );
       const f = Math.min(1, Math.max(0, (facing + 0.18) / 0.38));
-      alpha *=
-        (0.15 + 0.85 * f * f * (3 - 2 * f)) *
-        (0.72 + 0.55 * Math.max(0, n.dot(u.lamp.value)));
+      alpha *= (0.15 + 0.85 * f * f * (3 - 2 * f)) * light.diffuse[i];
     }
     if (alpha < 0.005) continue;
     ctx.globalAlpha = Math.min(1, alpha);
-    const [px, py] = project(x, y, z);
-    ctx.fillRect(px, py, size, size);
+    v.set(x, y, z).project(camera);
+    ctx.fillRect(((1 + v.x) * W) / 2, ((1 - v.y) * H) / 2, size, size);
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";

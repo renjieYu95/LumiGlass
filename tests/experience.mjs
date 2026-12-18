@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { mkdirSync } from "node:fs";
 import assert from "node:assert/strict";
 
+const longRotation = process.env.LONG_ROTATION === "1";
 const label = process.argv[2] || "current";
 const output = "test-results/" + label;
 mkdirSync(output, { recursive: true });
@@ -27,7 +28,7 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
-  for (const software of [false, true]) {
+  for (const software of longRotation ? [true] : [false, true]) {
     for (let trial = 0; trial < 3; trial++) {
       const page = await browser.newPage({ viewport: { width: 1000, height: 720 } });
       const errors = [];
@@ -68,20 +69,20 @@ try {
         changes.push(elapsed);
         if (changes.length <= 3) await capture("model" + changes.length);
       }
-      const intervals = await page.evaluate(async () => {
+      const intervals = await page.evaluate(async samples => {
         const turn = document.querySelector("#turn");
         const axis = document.querySelector("#axis i");
         const before = axis.style.transform;
         turn.click();
         const times = [];
-        for (let i = 0; i < 37; i++) {
+        for (let i = 0; i < samples + 5; i++) {
           await new Promise(resolve => requestAnimationFrame(resolve));
           times.push(performance.now());
         }
         turn.click();
         if (axis.style.transform === before) throw Error("Rotation stalled");
         return times.slice(5).map((time, i) => time - times[i + 4]);
-      });
+      }, longRotation ? 160 : 32);
       assert.deepEqual(errors, []);
       console.log(JSON.stringify({ label, software, trial, load: await page.evaluate(() => window.firstFrame), changes, intervals }));
       await page.close();

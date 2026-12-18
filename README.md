@@ -103,3 +103,22 @@ CHROME=/usr/bin/chromium URL=http://127.0.0.1:3000 node tests/idle.mjs
 后续可加入逐点出射折射、实测材料参数对照与误差评估，再研究逆向设计。项目许可证待所有者确认。运行依赖为 Three.js 与 Lucide，相关许可见 THIRD_PARTY.txt。
 
 无 WebGL 2 时自动进入 Canvas 兼容模式，保留透视投影、三维微点与光照响应，简化玻璃为渐变和边缘高光。
+
+### 加载、切换与旋转评测
+
+使用相同的浏览器、设备和视口，在各待测版本上构建生产包。以下命令使用当前版本的评测脚本。复测旧提交时可将其 dist 复制到含这些脚本的测试目录，用不同标签保留每次的输出。
+
+```sh
+npm run build
+mkdir -p test-results
+CHROME=/usr/bin/chromium node tests/experience.mjs current > test-results/current.jsonl
+python3 tests/score_experience.py test-results/current.jsonl
+# 有两个版本的截图后，传入对应的标签
+node tests/compare-experience.mjs previous current
+```
+
+每次使用新的浏览器上下文，分别运行 WebGL 2 和 Canvas 各三次。首屏代理时间从导航开始计到坐标轴初始化后下一次帧回调。首次进入立体模式单独计时。随后在水母、蓝鲸、蝠鲼间切换六次，记录触发点击至第二次帧回调的时间。前两次访问新模型，后四次复访，三种模型恰好符合缓存容量。旋转测量使用水母自动旋转，预热后记录 32 个连续帧间隔，P95 取排序后的第 31 项。每项先在单次试验内统计，再对三次取中位数。时间单位为毫秒。
+
+脚本在本机回环地址提供页面，测量不含公网传输，帧回调时间只能近似反映画面出现的时间。第一遍运行保存初始场景和三个立体模型的画布，逐通道比较 RGBA 差异。实机体验需要结合浏览器、显卡和屏幕刷新率判断。
+
+要单独复核 Canvas 持续旋转，可设置 `LONG_ROTATION=1` 再运行上述评测并使用新标签。该模式仍测三次，每次取 160 个帧间隔，第 152 项为 P95。
