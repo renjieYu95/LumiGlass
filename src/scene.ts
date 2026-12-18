@@ -155,6 +155,32 @@ export function setup(canvas: HTMLCanvasElement) {
   controls.addEventListener("change", invalidate);
   controls.addEventListener("end", schedule);
   const axis = document.querySelectorAll<HTMLElement>("#axis i");
+  const axisRotation = new T.Quaternion();
+  const inverseRotation = new T.Quaternion();
+  const direction = new T.Vector3();
+  let axisReady = false;
+  function updateAxis() {
+    // Compare against the last displayed orientation, ignoring round-off and q/-q.
+    if (
+      axisReady &&
+      1 - Math.abs(axisRotation.dot(camera.quaternion)) < 1e-12
+    ) return;
+    axisReady = true;
+    axisRotation.copy(camera.quaternion);
+    inverseRotation.copy(axisRotation).invert();
+    axis.forEach((el, i) => {
+      const v = direction
+        .set(0, 0, 0)
+        .setComponent(i, 1)
+        .applyQuaternion(inverseRotation);
+      el.style.transform = "rotate(" + Math.atan2(-v.y, v.x) + "rad)";
+      el.style.width = 26 * Math.hypot(v.x, v.y) + "px";
+      el.firstElementChild!.setAttribute(
+        "style",
+        "transform:rotate(" + Math.atan2(v.y, v.x) + "rad)",
+      );
+    });
+  }
   function frame(time: number) {
     scheduled = false;
     const dt = last === undefined ? 1 / 60 : Math.min(0.1, (time - last) / 1000);
@@ -177,17 +203,7 @@ export function setup(canvas: HTMLCanvasElement) {
     if (!dirty) return;
     dirty = false;
     u.scale.value = canvas.height * 0.031;
-    axis.forEach((el, i) => {
-      const v = new T.Vector3()
-        .setComponent(i, 1)
-        .applyQuaternion(camera.quaternion.clone().invert());
-      el.style.transform = "rotate(" + Math.atan2(-v.y, v.x) + "rad)";
-      el.style.width = 26 * Math.hypot(v.x, v.y) + "px";
-      el.firstElementChild!.setAttribute(
-        "style",
-        "transform:rotate(" + Math.atan2(v.y, v.x) + "rad)",
-      );
-    });
+    updateAxis();
     if (renderer) {
       if (u.colored.value) {
         layer.setSize(canvas.width, canvas.height);

@@ -28,6 +28,8 @@ try {
     await page.goto(process.env.URL || "http://127.0.0.1:3000");
     await page.waitForSelector("#view");
     await page.waitForTimeout(2000);
+    const webGL = await page.locator("#view").evaluate(canvas => Boolean(canvas.getContext("webgl2")));
+    assert.equal(webGL, !software);
     await page.evaluate(() => {
       new MutationObserver(records => { window.metrics.axis += records.length; })
         .observe(document.querySelector("#axis"), { subtree: true, attributes: true });
@@ -52,9 +54,12 @@ try {
     await page.waitForTimeout(500);
     await page.locator("#turn").setChecked(true, { force: true });
     await page.waitForTimeout(600);
+    const axisStyle = () => page.locator("#axis i").first().getAttribute("style");
+    const rotatingAxis = await axisStyle();
     const rotating = await snapshot();
     await page.waitForTimeout(650);
     assert.notEqual(await snapshot(), rotating);
+    assert.notEqual(await axisStyle(), rotatingAxis);
     await page.locator("#turn").setChecked(false, { force: true });
     await page.waitForTimeout(3200);
     const stopped = await measure(1000);
@@ -66,6 +71,7 @@ try {
     if (!process.env.MEASURE_BASELINE) {
       assert.equal(idle.frames, 0);
       assert.equal(stopped.frames, 0);
+      assert.equal(fade.axis, 0);
     }
     await page.close();
   }

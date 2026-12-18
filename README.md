@@ -76,6 +76,16 @@ build 进行 TypeScript 检查和 Vite 静态构建，可将 dist/ 放到静态�
 
 测试使用 Playwright 和系统 Chromium，默认路径为 /usr/bin/chromium。可用环境变量 CHROME 指定浏览器可执行文件，用 URL 指向其他本地测试端口。测试输出保存在 test-results/。
 
+### 空闲渲染回归
+
+启动开发服务器后，运行以下命令。将浏览器路径和端口改为本机实际值。
+
+```sh
+CHROME=/usr/bin/chromium URL=http://127.0.0.1:3000 node tests/idle.mjs
+```
+
+脚本分别验证 WebGL 2 和 Canvas 兼容模式，记录静置 3 秒、关灯淡变 2.2 秒和停止旋转并稳定后 1 秒内的页面帧回调与坐标轴属性变更次数。它还检查开关灯、自动旋转、坐标轴跟随与复位。对照旧版本时，将 URL 指向旧版服务器并设置 `MEASURE_BASELINE=1`，保留交互断言并输出原始计数。帧回调次数和实际绘制次数是不同的指标。
+
 ## 视觉模型及边界
 
 这是概念可视化，**没有验证真实光学响应或可制造性**。
