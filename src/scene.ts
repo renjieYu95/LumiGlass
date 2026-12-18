@@ -242,6 +242,10 @@ export function setup(canvas: HTMLCanvasElement) {
       }
       const dots = (points = model.fit(source, inset));
       const colored = (u.colored.value = dots[0]?.[5] !== undefined);
+      if (!renderer) {
+        invalidate();
+        return;
+      }
       (colored ? interior : scene).add(cloud);
       depthPass.visible = colored;
       cloud.material.depthTest = colored;
@@ -250,31 +254,28 @@ export function setup(canvas: HTMLCanvasElement) {
       cloud.geometry.dispose();
       const g = (cloud.geometry = new T.BufferGeometry());
       depthPass.geometry = g;
-      g.setAttribute(
-        "position",
-        new T.Float32BufferAttribute(
-          dots.flatMap(([x, y, z]) => [x, y, z]),
-          3,
-        ),
-      );
-      g.setAttribute(
-        "weight",
-        new T.Float32BufferAttribute(
-          dots.map((d) => d[3]),
-          1,
-        ),
-      );
+      const positions = new Float32Array(dots.length * 3);
+      const weights = new Float32Array(dots.length);
       const pigments = new Uint8Array(dots.length * 3);
-      if (colored)
-        dots.forEach((d, i) => {
-          const c = d[5]!;
-          pigments[3 * i] = c >> 16;
-          pigments[3 * i + 1] = c >> 8;
-          pigments[3 * i + 2] = c;
-        });
-      g.setAttribute("pigment", new T.BufferAttribute(pigments, 3, true));
       const normals = new Float32Array(dots.length * 3);
-      dots.forEach((d, i) => d[4]?.toArray(normals, i * 3));
+      for (let i = 0; i < dots.length; i++) {
+        const dot = dots[i];
+        const offset = 3 * i;
+        positions[offset] = dot[0];
+        positions[offset + 1] = dot[1];
+        positions[offset + 2] = dot[2];
+        weights[i] = dot[3];
+        dot[4]?.toArray(normals, offset);
+        if (colored) {
+          const color = dot[5]!;
+          pigments[offset] = color >> 16;
+          pigments[offset + 1] = color >> 8;
+          pigments[offset + 2] = color;
+        }
+      }
+      g.setAttribute("position", new T.BufferAttribute(positions, 3));
+      g.setAttribute("weight", new T.BufferAttribute(weights, 1));
+      g.setAttribute("pigment", new T.BufferAttribute(pigments, 3, true));
       g.setAttribute("surface", new T.BufferAttribute(normals, 3));
       invalidate();
     },
