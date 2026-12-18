@@ -110,7 +110,18 @@ export function setup(canvas: HTMLCanvasElement) {
   let distance = 9,
     target = 1,
     dirty = true,
-    last = 0;
+    scheduled = false;
+  let last: number | undefined;
+  const previousPosition = new T.Vector3();
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(frame);
+  }
+  function invalidate() {
+    dirty = true;
+    schedule();
+  }
   const framing = [1, 1.12, 1.055, 1.035, 1, 1, 1.09, 1];
   function reset() {
     controls.enableDamping = false;
@@ -119,7 +130,7 @@ export function setup(canvas: HTMLCanvasElement) {
     camera.position.set(3.8, 2.55, 8).setLength(distance * framing[shapeIndex]);
     controls.target.set(0, 0, 0);
     controls.update();
-    dirty = true;
+    invalidate();
   }
   function resize() {
     const w = canvas.clientWidth,
@@ -141,25 +152,27 @@ export function setup(canvas: HTMLCanvasElement) {
   }
   resize();
   new ResizeObserver(resize).observe(canvas);
-  controls.addEventListener("change", () => (dirty = true));
+  controls.addEventListener("change", invalidate);
+  controls.addEventListener("end", schedule);
   const axis = document.querySelectorAll<HTMLElement>("#axis i");
-  requestAnimationFrame(function frame(time) {
-    requestAnimationFrame(frame);
-    const dt = Math.min(0.1, (time - last) / 1000);
-    controls.update(dt);
-    last = time;
-    if (target !== u.power.value) {
-      u.power.value = T.MathUtils.damp(u.power.value, target, 6, dt);
-      if (Math.abs(target - u.power.value) < 0.001) u.power.value = target;
-      dirty = true;
-    }
-    if (!dirty) return;
-    dirty = false;
-    u.scale.value = canvas.height * 0.031;
+  const axisRotation = new T.Quaternion();
+  const inverseRotation = new T.Quaternion();
+  const direction = new T.Vector3();
+  let axisReady = false;
+  function updateAxis() {
+    // Compare against the last displayed orientation, ignoring round-off and q/-q.
+    if (
+      axisReady &&
+      1 - Math.abs(axisRotation.dot(camera.quaternion)) < 1e-12
+    ) return;
+    axisReady = true;
+    axisRotation.copy(camera.quaternion);
+    inverseRotation.copy(axisRotation).invert();
     axis.forEach((el, i) => {
-      const v = new T.Vector3()
+      const v = direction
+        .set(0, 0, 0)
         .setComponent(i, 1)
-        .applyQuaternion(camera.quaternion.clone().invert());
+        .applyQuaternion(inverseRotation);
       el.style.transform = "rotate(" + Math.atan2(-v.y, v.x) + "rad)";
       el.style.width = 26 * Math.hypot(v.x, v.y) + "px";
       el.firstElementChild!.setAttribute(
@@ -167,6 +180,30 @@ export function setup(canvas: HTMLCanvasElement) {
         "transform:rotate(" + Math.atan2(v.y, v.x) + "rad)",
       );
     });
+  }
+  function frame(time: number) {
+    scheduled = false;
+    const dt = last === undefined ? 1 / 60 : Math.min(0.1, (time - last) / 1000);
+    previousPosition.copy(camera.position);
+    controls.update(dt);
+    if (target !== u.power.value) {
+      u.power.value = T.MathUtils.damp(u.power.value, target, 6, dt);
+      if (Math.abs(target - u.power.value) < 0.001) u.power.value = target;
+      dirty = true;
+    }
+    // Damping can keep moving below the threshold for a single change event.
+    if (
+      controls.autoRotate ||
+      target !== u.power.value ||
+      previousPosition.distanceToSquared(camera.position) > 1e-10
+    ) {
+      schedule();
+    }
+    last = scheduled ? time : undefined;
+    if (!dirty) return;
+    dirty = false;
+    u.scale.value = canvas.height * 0.031;
+    updateAxis();
     if (renderer) {
       if (u.colored.value) {
         layer.setSize(canvas.width, canvas.height);
@@ -179,12 +216,13 @@ export function setup(canvas: HTMLCanvasElement) {
       }
       renderer.render(scene, camera);
     } else draw(canvas, camera, points, u, rays.visible, model);
-  });
+  }
   return {
     reset,
     rotate(enabled: boolean) {
       controls.autoRotate = enabled;
       controls.autoRotateSpeed = 1.35;
+      schedule();
     },
     pattern(source: Dot[], index = 0, inset = 1) {
       if (shapeIndex !== index) {
@@ -204,6 +242,10 @@ export function setup(canvas: HTMLCanvasElement) {
       }
       const dots = (points = model.fit(source, inset));
       const colored = (u.colored.value = dots[0]?.[5] !== undefined);
+      if (!renderer) {
+        invalidate();
+        return;
+      }
       (colored ? interior : scene).add(cloud);
       depthPass.visible = colored;
       cloud.material.depthTest = colored;
@@ -212,33 +254,30 @@ export function setup(canvas: HTMLCanvasElement) {
       cloud.geometry.dispose();
       const g = (cloud.geometry = new T.BufferGeometry());
       depthPass.geometry = g;
-      g.setAttribute(
-        "position",
-        new T.Float32BufferAttribute(
-          dots.flatMap(([x, y, z]) => [x, y, z]),
-          3,
-        ),
-      );
-      g.setAttribute(
-        "weight",
-        new T.Float32BufferAttribute(
-          dots.map((d) => d[3]),
-          1,
-        ),
-      );
+      const positions = new Float32Array(dots.length * 3);
+      const weights = new Float32Array(dots.length);
       const pigments = new Uint8Array(dots.length * 3);
-      if (colored)
-        dots.forEach((d, i) => {
-          const c = d[5]!;
-          pigments[3 * i] = c >> 16;
-          pigments[3 * i + 1] = c >> 8;
-          pigments[3 * i + 2] = c;
-        });
-      g.setAttribute("pigment", new T.BufferAttribute(pigments, 3, true));
       const normals = new Float32Array(dots.length * 3);
-      dots.forEach((d, i) => d[4]?.toArray(normals, i * 3));
+      for (let i = 0; i < dots.length; i++) {
+        const dot = dots[i];
+        const offset = 3 * i;
+        positions[offset] = dot[0];
+        positions[offset + 1] = dot[1];
+        positions[offset + 2] = dot[2];
+        weights[i] = dot[3];
+        dot[4]?.toArray(normals, offset);
+        if (colored) {
+          const color = dot[5]!;
+          pigments[offset] = color >> 16;
+          pigments[offset + 1] = color >> 8;
+          pigments[offset + 2] = color;
+        }
+      }
+      g.setAttribute("position", new T.BufferAttribute(positions, 3));
+      g.setAttribute("weight", new T.BufferAttribute(weights, 1));
+      g.setAttribute("pigment", new T.BufferAttribute(pigments, 3, true));
       g.setAttribute("surface", new T.BufferAttribute(normals, 3));
-      dirty = true;
+      invalidate();
     },
     update(
       on: boolean,
@@ -272,7 +311,7 @@ export function setup(canvas: HTMLCanvasElement) {
         );
         ray.setColor(color);
       });
-      dirty = true;
+      invalidate();
     },
   };
 }

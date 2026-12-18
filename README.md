@@ -76,6 +76,16 @@ build 进行 TypeScript 检查和 Vite 静态构建，可将 dist/ 放到静态�
 
 测试使用 Playwright 和系统 Chromium，默认路径为 /usr/bin/chromium。可用环境变量 CHROME 指定浏览器可执行文件，用 URL 指向其他本地测试端口。测试输出保存在 test-results/。
 
+### 空闲渲染回归
+
+启动开发服务器后，运行以下命令。将浏览器路径和端口改为本机实际值。
+
+```sh
+CHROME=/usr/bin/chromium URL=http://127.0.0.1:3000 node tests/idle.mjs
+```
+
+脚本分别验证 WebGL 2 和 Canvas 兼容模式，记录静置 3 秒、关灯淡变 2.2 秒和停止旋转并稳定后 1 秒内的页面帧回调与坐标轴属性变更次数。它还检查开关灯、自动旋转、坐标轴跟随与复位。对照旧版本时，将 URL 指向旧版服务器并设置 `MEASURE_BASELINE=1`，保留交互断言并输出原始计数。帧回调次数和实际绘制次数是不同的指标。
+
 ## 视觉模型及边界
 
 这是概念可视化，**没有验证真实光学响应或可制造性**。
@@ -93,3 +103,22 @@ build 进行 TypeScript 检查和 Vite 静态构建，可将 dist/ 放到静态�
 后续可加入逐点出射折射、实测材料参数对照与误差评估，再研究逆向设计。项目许可证待所有者确认。运行依赖为 Three.js 与 Lucide，相关许可见 THIRD_PARTY.txt。
 
 无 WebGL 2 时自动进入 Canvas 兼容模式，保留透视投影、三维微点与光照响应，简化玻璃为渐变和边缘高光。
+
+### 加载、切换与旋转评测
+
+使用相同的浏览器、设备和视口，在各待测版本上构建生产包。以下命令使用当前版本的评测脚本。复测旧提交时可将其 dist 复制到含这些脚本的测试目录，用不同标签保留每次的输出。
+
+```sh
+npm run build
+mkdir -p test-results
+CHROME=/usr/bin/chromium node tests/experience.mjs current > test-results/current.jsonl
+python3 tests/score_experience.py test-results/current.jsonl
+# 有两个版本的截图后，传入对应的标签
+node tests/compare-experience.mjs previous current
+```
+
+每次使用新的浏览器上下文，分别运行 WebGL 2 和 Canvas 各三次。首屏代理时间从导航开始计到坐标轴初始化后下一次帧回调。首次进入立体模式单独计时。随后在水母、蓝鲸、蝠鲼间切换六次，记录触发点击至第二次帧回调的时间。前两次访问新模型，后四次复访，三种模型恰好符合缓存容量。旋转测量使用水母自动旋转，预热后记录 32 个连续帧间隔，P95 取排序后的第 31 项。每项先在单次试验内统计，再对三次取中位数。时间单位为毫秒。
+
+脚本在本机回环地址提供页面，测量不含公网传输，帧回调时间只能近似反映画面出现的时间。第一遍运行保存初始场景和三个立体模型的画布，逐通道比较 RGBA 差异。实机体验需要结合浏览器、显卡和屏幕刷新率判断。
+
+要单独复核 Canvas 持续旋转，可设置 `LONG_ROTATION=1` 再运行上述评测并使用新标签。该模式仍测三次，每次取 160 个帧间隔，第 152 项为 P95。

@@ -106,11 +106,21 @@ $("restore").onclick = () => {
   inspect = false;
   update();
 };
-const choices = models.map((name, i) => {
-  const b = document.createElement("button");
-  const c = document.createElement("canvas");
-  c.width = 180;
-  c.height = 132;
+// Keep only a few recent full-size models. The source dots are immutable
+// during fitting, so a shape change can safely reuse them.
+const recentVolumes = new Map<number, ReturnType<typeof volume>>();
+function getVolume(index: number) {
+  const dots = recentVolumes.get(index) ?? volume(index, count);
+  recentVolumes.delete(index);
+  recentVolumes.set(index, dots);
+  if (recentVolumes.size > 3) {
+    const oldest = recentVolumes.keys().next().value!;
+    recentVolumes.delete(oldest);
+  }
+  return dots;
+}
+
+function drawPreview(c: HTMLCanvasElement, i: number) {
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = "#70e7ff";
   for (const [x, y, z, w] of volume(i, 6500)) {
@@ -122,6 +132,15 @@ const choices = models.map((name, i) => {
       1.45,
     );
   }
+}
+
+const previews: HTMLCanvasElement[] = [];
+const choices = models.map((name, i) => {
+  const b = document.createElement("button");
+  const c = document.createElement("canvas");
+  c.width = 180;
+  c.height = 132;
+  previews.push(c);
   b.append(c, name);
   b.onclick = () => {
     selectedAnimal = -1;
@@ -134,6 +153,22 @@ const choices = models.map((name, i) => {
   $("models").append(b);
   return b;
 });
+// Let the initial scene paint before generating hidden model previews.
+let nextPreview = 0;
+function preparePreview() {
+  drawPreview(previews[nextPreview], nextPreview);
+  nextPreview++;
+  if (nextPreview < previews.length) queuePreview();
+}
+function queuePreview() {
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(preparePreview, { timeout: 120 });
+  } else {
+    setTimeout(preparePreview, 16);
+  }
+}
+if (previews.length) requestAnimationFrame(() => requestAnimationFrame(queuePreview));
+
 function mode(use3D: boolean) {
   spatial = use3D;
   token++;
@@ -176,7 +211,7 @@ function display() {
     spatial && selectedAnimal >= 0
       ? (animalDots ??= animal3D(animals[selectedAnimal], count))
       : spatial
-        ? (spatialDots ??= volume(modelIndex, count))
+        ? (spatialDots ??= getVolume(modelIndex))
         : patterns[current];
   scene.pattern(
     dots,
