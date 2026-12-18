@@ -110,7 +110,18 @@ export function setup(canvas: HTMLCanvasElement) {
   let distance = 9,
     target = 1,
     dirty = true,
-    last = 0;
+    scheduled = false;
+  let last: number | undefined;
+  const previousPosition = new T.Vector3();
+  function schedule() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(frame);
+  }
+  function invalidate() {
+    dirty = true;
+    schedule();
+  }
   const framing = [1, 1.12, 1.055, 1.035, 1, 1, 1.09, 1];
   function reset() {
     controls.enableDamping = false;
@@ -119,7 +130,7 @@ export function setup(canvas: HTMLCanvasElement) {
     camera.position.set(3.8, 2.55, 8).setLength(distance * framing[shapeIndex]);
     controls.target.set(0, 0, 0);
     controls.update();
-    dirty = true;
+    invalidate();
   }
   function resize() {
     const w = canvas.clientWidth,
@@ -141,18 +152,28 @@ export function setup(canvas: HTMLCanvasElement) {
   }
   resize();
   new ResizeObserver(resize).observe(canvas);
-  controls.addEventListener("change", () => (dirty = true));
+  controls.addEventListener("change", invalidate);
+  controls.addEventListener("end", schedule);
   const axis = document.querySelectorAll<HTMLElement>("#axis i");
-  requestAnimationFrame(function frame(time) {
-    requestAnimationFrame(frame);
-    const dt = Math.min(0.1, (time - last) / 1000);
+  function frame(time: number) {
+    scheduled = false;
+    const dt = last === undefined ? 1 / 60 : Math.min(0.1, (time - last) / 1000);
+    previousPosition.copy(camera.position);
     controls.update(dt);
-    last = time;
     if (target !== u.power.value) {
       u.power.value = T.MathUtils.damp(u.power.value, target, 6, dt);
       if (Math.abs(target - u.power.value) < 0.001) u.power.value = target;
       dirty = true;
     }
+    // Damping can keep moving below the threshold for a single change event.
+    if (
+      controls.autoRotate ||
+      target !== u.power.value ||
+      previousPosition.distanceToSquared(camera.position) > 1e-10
+    ) {
+      schedule();
+    }
+    last = scheduled ? time : undefined;
     if (!dirty) return;
     dirty = false;
     u.scale.value = canvas.height * 0.031;
@@ -179,12 +200,13 @@ export function setup(canvas: HTMLCanvasElement) {
       }
       renderer.render(scene, camera);
     } else draw(canvas, camera, points, u, rays.visible, model);
-  });
+  }
   return {
     reset,
     rotate(enabled: boolean) {
       controls.autoRotate = enabled;
       controls.autoRotateSpeed = 1.35;
+      schedule();
     },
     pattern(source: Dot[], index = 0, inset = 1) {
       if (shapeIndex !== index) {
@@ -238,7 +260,7 @@ export function setup(canvas: HTMLCanvasElement) {
       const normals = new Float32Array(dots.length * 3);
       dots.forEach((d, i) => d[4]?.toArray(normals, i * 3));
       g.setAttribute("surface", new T.BufferAttribute(normals, 3));
-      dirty = true;
+      invalidate();
     },
     update(
       on: boolean,
@@ -272,7 +294,7 @@ export function setup(canvas: HTMLCanvasElement) {
         );
         ray.setColor(color);
       });
-      dirty = true;
+      invalidate();
     },
   };
 }
